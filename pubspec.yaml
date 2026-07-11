@@ -22,6 +22,14 @@ dev_dependencies:
   flutter_lints: ^3.0.0
   drift_dev: ^2.18.0
   build_runner: ^2.4.11
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  image_path: "assets/images/noor_logo.png"
+  android: "launcher_icon"
+  adaptive_icon_background: "#14534C"
+  adaptive_icon_foreground: "assets/images/noor_logo.png"
+  min_sdk_android: 23
 
 flutter:
   uses-material-design: true
@@ -54,3 +62,7 @@ flutter:
           weight: 600
         - asset: assets/fonts/NotoSansBengali-Bold.ttf
           weight: 700
+analyzer:
+  errors:
+    prefer_const_constructors: ignore
+    prefer_const_literals_to_create_immutables: ignore

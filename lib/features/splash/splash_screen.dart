@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database_provider.dart';
 import '../../core/database/repositories.dart';
+import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../home/home_screen.dart';
 import '../onboarding/onboarding_screen.dart';
 
@@ -71,14 +73,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'নূর',
-              style: TextStyle(
-                fontFamily: 'NotoSerifBengali',
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColors.teal,
-              ),
+            Text(
+              S.appName,
+              style: AppTextStyles.bnHeading.colored(AppColors.teal),
             ),
           ],
         ),

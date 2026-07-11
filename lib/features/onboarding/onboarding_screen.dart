@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database_provider.dart';
 import '../../core/database/repositories.dart';
+import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../flashcard/flashcard_screen.dart';
 
 final _selectedAnchorProvider = StateProvider.autoDispose<String?>(
@@ -17,10 +19,10 @@ class _AnchorOption {
   final String label;
 }
 
-const _anchorOptions = [
-  _AnchorOption('fajr', 'ফজরের পরে'),
-  _AnchorOption('isha', 'এশার পরে'),
-  _AnchorOption('custom', 'নিজে ঠিক করব'),
+final _anchorOptions = [
+  _AnchorOption('fajr', S.afterFajr),
+  _AnchorOption('isha', S.afterIsha),
+  _AnchorOption('custom', S.ownChoice),
 ];
 
 class OnboardingScreen extends ConsumerWidget {
@@ -39,25 +41,16 @@ class OnboardingScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 48),
-              const Text(
-                '৫০ দিনে কুরআনের ৭৫% শব্দ চিনুন',
+              Text(
+                S.onboardingHeadline,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'NotoSerifBengali',
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.ink,
-                ),
+                style: AppTextStyles.bnHeading.sized(24),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'প্রতিদিন মাত্র ৫টি শব্দ শিখুন — যে শব্দগুলো আপনি প্রতিদিন নামাযে পড়েন।',
+              Text(
+                S.onboardingSubtext,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'NotoSansBengali',
-                  fontSize: 15,
-                  color: AppColors.inkSoft,
-                ),
+                style: AppTextStyles.bnBody.colored(AppColors.inkSoft),
               ),
               const SizedBox(height: 40),
               for (final option in _anchorOptions) ...[
@@ -70,31 +63,11 @@ class OnboardingScreen extends ConsumerWidget {
                 const SizedBox(height: 12),
               ],
               const Spacer(),
-              SizedBox(
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: selectedAnchor == null
-                      ? null
-                      : () => _start(context, ref, selectedAnchor),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.teal,
-                    disabledBackgroundColor: AppColors.teal.withValues(
-                      alpha: 0.4,
-                    ),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  child: const Text(
-                    'শুরু করি →',
-                    style: TextStyle(
-                      fontFamily: 'NotoSansBengali',
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+              ElevatedButton(
+                onPressed: selectedAnchor == null
+                    ? null
+                    : () => _start(context, ref, selectedAnchor),
+                child: Text(S.onboardingCta),
               ),
               const SizedBox(height: 24),
             ],
@@ -151,12 +124,9 @@ class _AnchorCard extends StatelessWidget {
         ),
         child: Text(
           option.label,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 16,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? AppColors.teal : AppColors.ink,
-          ),
+          style: isSelected
+              ? AppTextStyles.bnBody.colored(AppColors.teal).weighted(FontWeight.w600)
+              : AppTextStyles.bnBody,
         ),
       ),
     );

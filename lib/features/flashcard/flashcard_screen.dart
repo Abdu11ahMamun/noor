@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/database/repositories.dart';
+import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../home/home_screen.dart';
 
@@ -74,10 +76,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           data: (words) {
             if (_completed) return _buildCompletion(context);
             if (words.isEmpty) {
-              return const Center(
+              return Center(
                 child: Text(
                   'আজকের কোনো শব্দ পাওয়া যায়নি',
-                  style: TextStyle(fontFamily: 'NotoSansBengali'),
+                  style: AppTextStyles.bnBody,
                 ),
               );
             }
@@ -90,7 +92,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           error: (error, stackTrace) => Center(
             child: Text(
               'ত্রুটি: $error',
-              style: const TextStyle(fontFamily: 'NotoSansBengali'),
+              style: AppTextStyles.bnBody,
             ),
           ),
         ),
@@ -106,13 +108,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         decoration: BoxDecoration(
           color: AppColors.parchmentBright,
           borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+          border: Border.all(color: AppColors.parchmentDeep, width: 1),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -156,13 +152,13 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   String _ctaLabel(int stage) {
     switch (stage) {
       case 1:
-        return 'শব্দটি দেখি';
+        return S.seeWord;
       case 2:
-        return 'আয়াতে দেখি';
+        return S.seeInAyah;
       case 3:
-        return 'নিজের ভাষায় বলি';
+        return S.sayInOwnWords;
       default:
-        return 'বুঝেছি →';
+        return S.understood;
     }
   }
 
@@ -181,21 +177,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           height: 52,
           child: ElevatedButton(
             onPressed: enabled ? onTap : null,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.teal,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
-            child: Text(
-              label,
-              style: const TextStyle(
-                fontFamily: 'NotoSansBengali',
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            child: Text(label),
           ),
         ),
       ),
@@ -220,14 +202,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   Widget _stage1NumberHook(Word word) {
     return Column(
       children: [
-        const Text(
-          'কুরআনে এই শব্দটি এসেছে —',
+        Text(
+          S.wordAppearedInQuran,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 14,
-            color: AppColors.inkSoft,
-          ),
+          style: AppTextStyles.bnCaption,
         ),
         const SizedBox(height: 16),
         TweenAnimationBuilder<int>(
@@ -237,23 +215,14 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           curve: Curves.easeOut,
           builder: (context, value, child) => Text(
             toBnFormatted(value),
-            style: const TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 40,
-              fontWeight: FontWeight.bold,
-              color: AppColors.gold,
-            ),
+            style: AppTextStyles.numeralDisplay,
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
-          '…বার! কী হতে পারে শব্দটি?',
+        Text(
+          S.timesExclaim,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 14,
-            color: AppColors.inkSoft,
-          ),
+          style: AppTextStyles.bnCaption,
         ),
       ],
     );
@@ -263,43 +232,25 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     final hasRoot = word.root != null && word.root != 'none';
     return Column(
       children: [
-        _AudioButton(onTap: () {}),
-        const SizedBox(height: 20),
+        // Audio button removed — will add when audio files are ready
         Text(
           word.arabic,
-          style: const TextStyle(
-            fontFamily: 'Amiri',
-            fontSize: 44,
-            color: AppColors.ink,
-          ),
+          style: AppTextStyles.arabicHero,
         ),
         const SizedBox(height: 8),
         Text(
           word.transliteration,
-          style: const TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 14,
-            color: AppColors.inkSoft,
-          ),
+          style: AppTextStyles.bnCaption,
         ),
         const SizedBox(height: 12),
         Text(
           word.banglaMeaning,
-          style: const TextStyle(
-            fontFamily: 'NotoSerifBengali',
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
-            color: AppColors.teal,
-          ),
+          style: AppTextStyles.bnHeading.colored(AppColors.teal),
         ),
         const SizedBox(height: 4),
         Text(
           word.englishMeaning,
-          style: const TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 13,
-            color: AppColors.inkSoft,
-          ),
+          style: AppTextStyles.bnCaption,
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -317,36 +268,22 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   Widget _stage3Context(Word word) {
     return Column(
       children: [
-        const Text(
-          'আয়াতে ব্যবহার',
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.gold,
-            letterSpacing: 0.5,
-          ),
+        Text(
+          S.usedInAyah,
+          style: AppTextStyles.bnCaption.colored(AppColors.gold).weighted(FontWeight.w600),
         ),
         const SizedBox(height: 20),
         _highlightedAyah(word),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'বলুন, তিনিই আল্লাহ, এক ও অদ্বিতীয়।',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 15,
-            color: AppColors.ink,
-          ),
+          style: AppTextStyles.bnBody,
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'সূরা আল-ইখলাস, আয়াত ১',
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 13,
-            color: AppColors.rubric,
-          ),
+          style: AppTextStyles.bnCaption.colored(AppColors.rubric),
         ),
       ],
     );
@@ -354,14 +291,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
 
   Widget _highlightedAyah(Word word) {
     if (!_placeholderAyah.contains(word.arabic)) {
-      return const Text(
+      return Text(
         _placeholderAyah,
         textAlign: TextAlign.center,
-        style: TextStyle(
-          fontFamily: 'Amiri',
-          fontSize: 28,
-          color: AppColors.ink,
-        ),
+        style: AppTextStyles.arabicLarge.sized(28),
       );
     }
 
@@ -385,53 +318,37 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(
-        style: const TextStyle(
-          fontFamily: 'Amiri',
-          fontSize: 28,
-          color: AppColors.ink,
-        ),
+        style: AppTextStyles.arabicLarge.sized(28),
         children: spans,
       ),
     );
   }
 
   Widget _stage4SelfExplain() {
-    return const Column(
+    return Column(
       children: [
-        Icon(Icons.edit_outlined, size: 48, color: AppColors.gold),
-        SizedBox(height: 20),
+        const Icon(Icons.edit_outlined, size: 48, color: AppColors.gold),
+        const SizedBox(height: 20),
         Text(
-          'নিজের ভাষায় বলুন — এই শব্দের অর্থ কী?',
+          S.selfExplainPrompt,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 16,
-            color: AppColors.ink,
-          ),
+          style: AppTextStyles.bnBody,
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          '(জোরে বলুন বা মনে মনে ভাবুন)',
+          S.selfExplainHint,
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 13,
-            color: AppColors.inkSoft,
-          ),
+          style: AppTextStyles.bnCaption,
         ),
       ],
     );
   }
 
   Widget _stage5Prompt() {
-    return const Text(
-      'এই শব্দটি মনে রাখা আপনার জন্য —',
+    return Text(
+      S.confidencePrompt,
       textAlign: TextAlign.center,
-      style: TextStyle(
-        fontFamily: 'NotoSansBengali',
-        fontSize: 16,
-        color: AppColors.ink,
-      ),
+      style: AppTextStyles.bnBody,
     );
   }
 
@@ -442,7 +359,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         children: [
           Expanded(
             child: _ConfidenceButton(
-              label: 'কঠিন',
+              label: S.hard,
               color: AppColors.rubric,
               onTap: () => _onConfidence(word, 1, wordCount),
             ),
@@ -450,7 +367,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: _ConfidenceButton(
-              label: 'মোটামুটি',
+              label: S.okay,
               color: AppColors.gold,
               onTap: () => _onConfidence(word, 2, wordCount),
             ),
@@ -458,7 +375,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: _ConfidenceButton(
-              label: 'সহজ',
+              label: S.easy,
               color: AppColors.sage,
               onTap: () => _onConfidence(word, 3, wordCount),
             ),
@@ -475,66 +392,23 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'আজকের ৫টি শব্দ শেষ! ✦',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'NotoSerifBengali',
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: AppColors.teal,
-              ),
+              style: AppTextStyles.bnHeading.colored(AppColors.teal),
             ),
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
-              height: 56,
               child: ElevatedButton(
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(builder: (_) => const HomeScreen()),
                 ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.teal,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Text(
-                  'হোমে ফিরি',
-                  style: TextStyle(
-                    fontFamily: 'NotoSansBengali',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                child: Text(S.goHome),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _AudioButton extends StatelessWidget {
-  const _AudioButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      customBorder: const CircleBorder(),
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.teal,
-        ),
-        child: const Icon(Icons.play_arrow, color: Colors.white),
       ),
     );
   }
@@ -556,12 +430,7 @@ class _GoldPill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          fontFamily: 'Amiri',
-          fontSize: 16,
-          color: AppColors.gold,
-          fontWeight: FontWeight.bold,
-        ),
+        style: AppTextStyles.arabicInline.colored(AppColors.gold).sized(16).weighted(FontWeight.bold),
       ),
     );
   }
@@ -582,11 +451,7 @@ class _Chip extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          fontFamily: 'NotoSansBengali',
-          fontSize: 13,
-          color: AppColors.inkSoft,
-        ),
+        style: AppTextStyles.bnCaption,
       ),
     );
   }
@@ -618,12 +483,7 @@ class _ConfidenceButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: color,
-          ),
+          style: AppTextStyles.bnCaption.colored(color).weighted(FontWeight.w600).sized(14),
         ),
       ),
     );
