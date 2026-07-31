@@ -6,11 +6,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 
-/// Proves the v1 → v2 migration is non-destructive: a database created with
-/// the v1 schema (words + reviews + user data) is opened by the current
-/// AppDatabase, and the old rows must survive while the four new tables
-/// (badges_earned, daily_puzzle_log, tasbih_sessions, refrain_groups)
-/// become queryable.
+/// Proves the full v1 → v3 migration path is safe:
+/// - USER data (reviews, sessions, settings) survives untouched, always.
+/// - CONTENT tables (words, example_ayahs, refrains, names99, and the v2
+///   refrain_groups/surah_words additions) are recreated on the v3 bump —
+///   by design (master spec: content tables are replaced wholesale on a
+///   content-version bump, and app startup re-seeds them; only user data
+///   must never be lost). So a pre-v3 `words` row is intentionally NOT
+///   expected to survive; a `reviews` row (which references words only by
+///   a free-text `word_ref`, not a foreign key) must.
 void main() {
   late Directory tempDir;
   late File dbFile;
@@ -72,19 +76,15 @@ void main() {
     db.dispose();
   }
 
-  test('v1 data survives the migration and new tables are queryable',
-      () async {
+  test(
+      'v1 → v3: user data survives, content tables are recreated, '
+      'all new tables/columns are queryable', () async {
     createV1Database();
 
     final db = AppDatabase.forTesting(NativeDatabase(dbFile));
     addTearDown(db.close);
 
-    // Old data survived.
-    final words = await db.select(db.words).get();
-    expect(words, hasLength(1));
-    expect(words.single.arabic, 'اللَّه');
-    expect(words.single.banglaMeaning, 'আল্লাহ');
-
+    // USER data survived the jump across both migration steps.
     final reviews = await db.select(db.reviews).get();
     expect(reviews, hasLength(1));
     expect(reviews.single.wordRef, 'w:1');
@@ -92,61 +92,68 @@ void main() {
     expect(reviews.single.totalReviews, 3);
     expect(reviews.single.totalLapses, 1);
 
-    // New tables exist, are empty, and accept writes.
+    // CONTENT table `words` was intentionally recreated empty (v3 bump) —
+    // the pre-v3 row does NOT survive, by design. App startup re-seeds it.
+    expect(await db.select(db.words).get(), isEmpty);
+
+    // v2 tables exist and are empty.
     expect(await db.select(db.badgesEarned).get(), isEmpty);
     expect(await db.select(db.dailyPuzzleLog).get(), isEmpty);
     expect(await db.select(db.tasbihSessions).get(), isEmpty);
-    expect(await db.select(db.refrainGroups).get(), isEmpty);
 
-    await db.into(db.badgesEarned).insert(
-          BadgesEarnedCompanion.insert(
-            badgeId: 'first_sprout',
-            earnedAt: DateTime(2026, 7, 11),
+    // v3-recreated content tables accept writes with their new columns.
+    await db.into(db.words).insert(
+          WordsCompanion.insert(
+            arabic: 'رَبّ',
+            transliteration: 'Rabb',
+            banglaMeaning: 'প্রতিপালক',
+            englishMeaning: 'Lord',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 971,
+            dayNumber: 1,
+            orderInDay: 1,
+            // hookFactBn now nullable — omitting it must not fail.
           ),
         );
-    await db.into(db.dailyPuzzleLog).insert(
-          DailyPuzzleLogCompanion.insert(
-            date: '2026-07-11',
-            completed: true,
-            streakAfter: 1,
-          ),
-        );
-    await db.into(db.tasbihSessions).insert(
-          TasbihSessionsCompanion.insert(
-            date: DateTime(2026, 7, 11),
-            count: 33,
-            durationSeconds: 120,
-          ),
-        );
+    expect((await db.select(db.words).get()).single.hookFactBn, isNull);
+
     await db.into(db.refrainGroups).insert(
           RefrainGroupsCompanion.insert(
             titleBn: 'তাওহীদ',
             icon: 'star',
             sort: 1,
+            notesBn: const Value('একটি নোট'),
           ),
         );
-
-    expect((await db.select(db.badgesEarned).get()).single.badgeId,
-        'first_sprout');
-    expect((await db.select(db.dailyPuzzleLog).get()).single.completed, true);
-    expect((await db.select(db.tasbihSessions).get()).single.count, 33);
     expect(
-        (await db.select(db.refrainGroups).get()).single.titleBn, 'তাওহীদ');
+        (await db.select(db.refrainGroups).get()).single.notesBn, 'একটি নোট');
 
-    // Schema version was bumped.
+    await db.into(db.names99).insert(
+          Names99Companion.insert(
+            position: 1,
+            arabic: 'الرَّحْمَٰن',
+            transliteration: 'Ar-Rahman',
+            bangla: 'পরম করুণাময়',
+            english: 'The Most Gracious',
+            // occurrenceCount/refText/hookFactBn now nullable.
+          ),
+        );
+    expect((await db.select(db.names99).get()).single.occurrenceCount,
+        isNull);
+
+    // Schema version was bumped all the way to 3.
     final version = await db
         .customSelect('PRAGMA user_version')
         .getSingle()
         .then((row) => row.data.values.first);
-    expect(version, 2);
+    expect(version, 3);
   });
 
-  test('fresh install (onCreate) creates all tables including new ones',
+  test('fresh install (onCreate) creates all tables at the current schema',
       () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
-    // Every table queryable on a fresh v2 database.
     expect(await db.select(db.words).get(), isEmpty);
     expect(await db.select(db.reviews).get(), isEmpty);
     expect(await db.select(db.sessions).get(), isEmpty);
@@ -155,6 +162,7 @@ void main() {
     expect(await db.select(db.dailyPuzzleLog).get(), isEmpty);
     expect(await db.select(db.tasbihSessions).get(), isEmpty);
     expect(await db.select(db.refrainGroups).get(), isEmpty);
+    expect(await db.select(db.names99).get(), isEmpty);
 
     await db.into(db.words).insert(
           WordsCompanion.insert(
@@ -167,7 +175,6 @@ void main() {
             occurrenceCount: 971,
             dayNumber: 1,
             orderInDay: 1,
-            hookFactBn: 'হুক',
           ),
         );
     expect(await db.select(db.words).get(), hasLength(1));

@@ -19,7 +19,7 @@ WordsCompanion _word({
     occurrenceCount: 10,
     dayNumber: day,
     orderInDay: order,
-    hookFactBn: 'হুক',
+    hookFactBn: const Value('হুক'),
   );
 }
 

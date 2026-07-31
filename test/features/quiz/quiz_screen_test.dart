@@ -19,7 +19,7 @@ WordsCompanion _word(String arabic, String meaning, int order) {
     occurrenceCount: 100,
     dayNumber: 1,
     orderInDay: order,
-    hookFactBn: 'হুক',
+    hookFactBn: const Value('হুক'),
   );
 }
 

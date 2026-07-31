@@ -1,16 +1,34 @@
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 
-/// Stub until the surah content is seeded (TRACKER Sprint 4.3).
 class SurahsRepository {
   SurahsRepository(this._db);
 
-  // ignore: unused_field
   final AppDatabase _db;
 
-  Future<Surah?> getSurahById(int id) async => null;
+  Future<List<Surah>> getAllSurahs() {
+    return (_db.select(_db.surahs)
+          ..orderBy([(s) => OrderingTerm.asc(s.surahNo)]))
+        .get();
+  }
+
+  Future<Surah?> getSurahById(int id) {
+    return (_db.select(_db.surahs)..where((s) => s.id.equals(id)))
+        .getSingleOrNull();
+  }
+
+  Future<List<SurahWord>> getSurahWords(int surahId) {
+    return (_db.select(_db.surahWords)
+          ..where((w) => w.surahId.equals(surahId))
+          ..orderBy([
+            (w) => OrderingTerm.asc(w.ayahNo),
+            (w) => OrderingTerm.asc(w.wordPosition),
+          ]))
+        .get();
+  }
 }
 
 final surahsRepositoryProvider = Provider<SurahsRepository>(

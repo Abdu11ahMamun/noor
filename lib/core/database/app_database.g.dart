@@ -57,6 +57,12 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
   late final GeneratedColumn<int> occurrenceCount = GeneratedColumn<int>(
       'occurrence_count', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _occurrenceNoteMeta =
+      const VerificationMeta('occurrenceNote');
+  @override
+  late final GeneratedColumn<String> occurrenceNote = GeneratedColumn<String>(
+      'occurrence_note', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _dayNumberMeta =
       const VerificationMeta('dayNumber');
   @override
@@ -73,8 +79,8 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
       const VerificationMeta('hookFactBn');
   @override
   late final GeneratedColumn<String> hookFactBn = GeneratedColumn<String>(
-      'hook_fact_bn', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'hook_fact_bn', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _audioAssetMeta =
       const VerificationMeta('audioAsset');
   @override
@@ -99,6 +105,7 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
         root,
         wordType,
         occurrenceCount,
+        occurrenceNote,
         dayNumber,
         orderInDay,
         hookFactBn,
@@ -166,6 +173,12 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
     } else if (isInserting) {
       context.missing(_occurrenceCountMeta);
     }
+    if (data.containsKey('occurrence_note')) {
+      context.handle(
+          _occurrenceNoteMeta,
+          occurrenceNote.isAcceptableOrUnknown(
+              data['occurrence_note']!, _occurrenceNoteMeta));
+    }
     if (data.containsKey('day_number')) {
       context.handle(_dayNumberMeta,
           dayNumber.isAcceptableOrUnknown(data['day_number']!, _dayNumberMeta));
@@ -185,8 +198,6 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
           _hookFactBnMeta,
           hookFactBn.isAcceptableOrUnknown(
               data['hook_fact_bn']!, _hookFactBnMeta));
-    } else if (isInserting) {
-      context.missing(_hookFactBnMeta);
     }
     if (data.containsKey('audio_asset')) {
       context.handle(
@@ -225,12 +236,14 @@ class $WordsTable extends Words with TableInfo<$WordsTable, Word> {
           .read(DriftSqlType.string, data['${effectivePrefix}word_type'])!,
       occurrenceCount: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}occurrence_count'])!,
+      occurrenceNote: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}occurrence_note']),
       dayNumber: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}day_number'])!,
       orderInDay: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}order_in_day'])!,
       hookFactBn: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}hook_fact_bn'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}hook_fact_bn']),
       audioAsset: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}audio_asset']),
       verificationStatus: attachedDatabase.typeMapping.read(
@@ -253,9 +266,10 @@ class Word extends DataClass implements Insertable<Word> {
   final String? root;
   final String wordType;
   final int occurrenceCount;
+  final String? occurrenceNote;
   final int dayNumber;
   final int orderInDay;
-  final String hookFactBn;
+  final String? hookFactBn;
   final String? audioAsset;
   final String verificationStatus;
   const Word(
@@ -267,9 +281,10 @@ class Word extends DataClass implements Insertable<Word> {
       this.root,
       required this.wordType,
       required this.occurrenceCount,
+      this.occurrenceNote,
       required this.dayNumber,
       required this.orderInDay,
-      required this.hookFactBn,
+      this.hookFactBn,
       this.audioAsset,
       required this.verificationStatus});
   @override
@@ -285,9 +300,14 @@ class Word extends DataClass implements Insertable<Word> {
     }
     map['word_type'] = Variable<String>(wordType);
     map['occurrence_count'] = Variable<int>(occurrenceCount);
+    if (!nullToAbsent || occurrenceNote != null) {
+      map['occurrence_note'] = Variable<String>(occurrenceNote);
+    }
     map['day_number'] = Variable<int>(dayNumber);
     map['order_in_day'] = Variable<int>(orderInDay);
-    map['hook_fact_bn'] = Variable<String>(hookFactBn);
+    if (!nullToAbsent || hookFactBn != null) {
+      map['hook_fact_bn'] = Variable<String>(hookFactBn);
+    }
     if (!nullToAbsent || audioAsset != null) {
       map['audio_asset'] = Variable<String>(audioAsset);
     }
@@ -305,9 +325,14 @@ class Word extends DataClass implements Insertable<Word> {
       root: root == null && nullToAbsent ? const Value.absent() : Value(root),
       wordType: Value(wordType),
       occurrenceCount: Value(occurrenceCount),
+      occurrenceNote: occurrenceNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occurrenceNote),
       dayNumber: Value(dayNumber),
       orderInDay: Value(orderInDay),
-      hookFactBn: Value(hookFactBn),
+      hookFactBn: hookFactBn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hookFactBn),
       audioAsset: audioAsset == null && nullToAbsent
           ? const Value.absent()
           : Value(audioAsset),
@@ -327,9 +352,10 @@ class Word extends DataClass implements Insertable<Word> {
       root: serializer.fromJson<String?>(json['root']),
       wordType: serializer.fromJson<String>(json['wordType']),
       occurrenceCount: serializer.fromJson<int>(json['occurrenceCount']),
+      occurrenceNote: serializer.fromJson<String?>(json['occurrenceNote']),
       dayNumber: serializer.fromJson<int>(json['dayNumber']),
       orderInDay: serializer.fromJson<int>(json['orderInDay']),
-      hookFactBn: serializer.fromJson<String>(json['hookFactBn']),
+      hookFactBn: serializer.fromJson<String?>(json['hookFactBn']),
       audioAsset: serializer.fromJson<String?>(json['audioAsset']),
       verificationStatus:
           serializer.fromJson<String>(json['verificationStatus']),
@@ -347,9 +373,10 @@ class Word extends DataClass implements Insertable<Word> {
       'root': serializer.toJson<String?>(root),
       'wordType': serializer.toJson<String>(wordType),
       'occurrenceCount': serializer.toJson<int>(occurrenceCount),
+      'occurrenceNote': serializer.toJson<String?>(occurrenceNote),
       'dayNumber': serializer.toJson<int>(dayNumber),
       'orderInDay': serializer.toJson<int>(orderInDay),
-      'hookFactBn': serializer.toJson<String>(hookFactBn),
+      'hookFactBn': serializer.toJson<String?>(hookFactBn),
       'audioAsset': serializer.toJson<String?>(audioAsset),
       'verificationStatus': serializer.toJson<String>(verificationStatus),
     };
@@ -364,9 +391,10 @@ class Word extends DataClass implements Insertable<Word> {
           Value<String?> root = const Value.absent(),
           String? wordType,
           int? occurrenceCount,
+          Value<String?> occurrenceNote = const Value.absent(),
           int? dayNumber,
           int? orderInDay,
-          String? hookFactBn,
+          Value<String?> hookFactBn = const Value.absent(),
           Value<String?> audioAsset = const Value.absent(),
           String? verificationStatus}) =>
       Word(
@@ -378,9 +406,11 @@ class Word extends DataClass implements Insertable<Word> {
         root: root.present ? root.value : this.root,
         wordType: wordType ?? this.wordType,
         occurrenceCount: occurrenceCount ?? this.occurrenceCount,
+        occurrenceNote:
+            occurrenceNote.present ? occurrenceNote.value : this.occurrenceNote,
         dayNumber: dayNumber ?? this.dayNumber,
         orderInDay: orderInDay ?? this.orderInDay,
-        hookFactBn: hookFactBn ?? this.hookFactBn,
+        hookFactBn: hookFactBn.present ? hookFactBn.value : this.hookFactBn,
         audioAsset: audioAsset.present ? audioAsset.value : this.audioAsset,
         verificationStatus: verificationStatus ?? this.verificationStatus,
       );
@@ -402,6 +432,9 @@ class Word extends DataClass implements Insertable<Word> {
       occurrenceCount: data.occurrenceCount.present
           ? data.occurrenceCount.value
           : this.occurrenceCount,
+      occurrenceNote: data.occurrenceNote.present
+          ? data.occurrenceNote.value
+          : this.occurrenceNote,
       dayNumber: data.dayNumber.present ? data.dayNumber.value : this.dayNumber,
       orderInDay:
           data.orderInDay.present ? data.orderInDay.value : this.orderInDay,
@@ -426,6 +459,7 @@ class Word extends DataClass implements Insertable<Word> {
           ..write('root: $root, ')
           ..write('wordType: $wordType, ')
           ..write('occurrenceCount: $occurrenceCount, ')
+          ..write('occurrenceNote: $occurrenceNote, ')
           ..write('dayNumber: $dayNumber, ')
           ..write('orderInDay: $orderInDay, ')
           ..write('hookFactBn: $hookFactBn, ')
@@ -445,6 +479,7 @@ class Word extends DataClass implements Insertable<Word> {
       root,
       wordType,
       occurrenceCount,
+      occurrenceNote,
       dayNumber,
       orderInDay,
       hookFactBn,
@@ -462,6 +497,7 @@ class Word extends DataClass implements Insertable<Word> {
           other.root == this.root &&
           other.wordType == this.wordType &&
           other.occurrenceCount == this.occurrenceCount &&
+          other.occurrenceNote == this.occurrenceNote &&
           other.dayNumber == this.dayNumber &&
           other.orderInDay == this.orderInDay &&
           other.hookFactBn == this.hookFactBn &&
@@ -478,9 +514,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
   final Value<String?> root;
   final Value<String> wordType;
   final Value<int> occurrenceCount;
+  final Value<String?> occurrenceNote;
   final Value<int> dayNumber;
   final Value<int> orderInDay;
-  final Value<String> hookFactBn;
+  final Value<String?> hookFactBn;
   final Value<String?> audioAsset;
   final Value<String> verificationStatus;
   const WordsCompanion({
@@ -492,6 +529,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.root = const Value.absent(),
     this.wordType = const Value.absent(),
     this.occurrenceCount = const Value.absent(),
+    this.occurrenceNote = const Value.absent(),
     this.dayNumber = const Value.absent(),
     this.orderInDay = const Value.absent(),
     this.hookFactBn = const Value.absent(),
@@ -507,9 +545,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
     this.root = const Value.absent(),
     required String wordType,
     required int occurrenceCount,
+    this.occurrenceNote = const Value.absent(),
     required int dayNumber,
     required int orderInDay,
-    required String hookFactBn,
+    this.hookFactBn = const Value.absent(),
     this.audioAsset = const Value.absent(),
     this.verificationStatus = const Value.absent(),
   })  : arabic = Value(arabic),
@@ -519,8 +558,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
         wordType = Value(wordType),
         occurrenceCount = Value(occurrenceCount),
         dayNumber = Value(dayNumber),
-        orderInDay = Value(orderInDay),
-        hookFactBn = Value(hookFactBn);
+        orderInDay = Value(orderInDay);
   static Insertable<Word> custom({
     Expression<int>? id,
     Expression<String>? arabic,
@@ -530,6 +568,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
     Expression<String>? root,
     Expression<String>? wordType,
     Expression<int>? occurrenceCount,
+    Expression<String>? occurrenceNote,
     Expression<int>? dayNumber,
     Expression<int>? orderInDay,
     Expression<String>? hookFactBn,
@@ -545,6 +584,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       if (root != null) 'root': root,
       if (wordType != null) 'word_type': wordType,
       if (occurrenceCount != null) 'occurrence_count': occurrenceCount,
+      if (occurrenceNote != null) 'occurrence_note': occurrenceNote,
       if (dayNumber != null) 'day_number': dayNumber,
       if (orderInDay != null) 'order_in_day': orderInDay,
       if (hookFactBn != null) 'hook_fact_bn': hookFactBn,
@@ -562,9 +602,10 @@ class WordsCompanion extends UpdateCompanion<Word> {
       Value<String?>? root,
       Value<String>? wordType,
       Value<int>? occurrenceCount,
+      Value<String?>? occurrenceNote,
       Value<int>? dayNumber,
       Value<int>? orderInDay,
-      Value<String>? hookFactBn,
+      Value<String?>? hookFactBn,
       Value<String?>? audioAsset,
       Value<String>? verificationStatus}) {
     return WordsCompanion(
@@ -576,6 +617,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
       root: root ?? this.root,
       wordType: wordType ?? this.wordType,
       occurrenceCount: occurrenceCount ?? this.occurrenceCount,
+      occurrenceNote: occurrenceNote ?? this.occurrenceNote,
       dayNumber: dayNumber ?? this.dayNumber,
       orderInDay: orderInDay ?? this.orderInDay,
       hookFactBn: hookFactBn ?? this.hookFactBn,
@@ -611,6 +653,9 @@ class WordsCompanion extends UpdateCompanion<Word> {
     if (occurrenceCount.present) {
       map['occurrence_count'] = Variable<int>(occurrenceCount.value);
     }
+    if (occurrenceNote.present) {
+      map['occurrence_note'] = Variable<String>(occurrenceNote.value);
+    }
     if (dayNumber.present) {
       map['day_number'] = Variable<int>(dayNumber.value);
     }
@@ -640,6 +685,7 @@ class WordsCompanion extends UpdateCompanion<Word> {
           ..write('root: $root, ')
           ..write('wordType: $wordType, ')
           ..write('occurrenceCount: $occurrenceCount, ')
+          ..write('occurrenceNote: $occurrenceNote, ')
           ..write('dayNumber: $dayNumber, ')
           ..write('orderInDay: $orderInDay, ')
           ..write('hookFactBn: $hookFactBn, ')
@@ -688,14 +734,14 @@ class $ExampleAyahsTable extends ExampleAyahs
       const VerificationMeta('arabicText');
   @override
   late final GeneratedColumn<String> arabicText = GeneratedColumn<String>(
-      'arabic_text', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'arabic_text', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _banglaTranslationMeta =
       const VerificationMeta('banglaTranslation');
   @override
   late final GeneratedColumn<String> banglaTranslation =
-      GeneratedColumn<String>('bangla_translation', aliasedName, false,
-          type: DriftSqlType.string, requiredDuringInsert: true);
+      GeneratedColumn<String>('bangla_translation', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns =>
       [id, wordId, surahNo, ayahNo, arabicText, banglaTranslation];
@@ -735,16 +781,12 @@ class $ExampleAyahsTable extends ExampleAyahs
           _arabicTextMeta,
           arabicText.isAcceptableOrUnknown(
               data['arabic_text']!, _arabicTextMeta));
-    } else if (isInserting) {
-      context.missing(_arabicTextMeta);
     }
     if (data.containsKey('bangla_translation')) {
       context.handle(
           _banglaTranslationMeta,
           banglaTranslation.isAcceptableOrUnknown(
               data['bangla_translation']!, _banglaTranslationMeta));
-    } else if (isInserting) {
-      context.missing(_banglaTranslationMeta);
     }
     return context;
   }
@@ -764,9 +806,9 @@ class $ExampleAyahsTable extends ExampleAyahs
       ayahNo: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}ayah_no'])!,
       arabicText: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}arabic_text'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}arabic_text']),
       banglaTranslation: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}bangla_translation'])!,
+          DriftSqlType.string, data['${effectivePrefix}bangla_translation']),
     );
   }
 
@@ -781,15 +823,15 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
   final int wordId;
   final int surahNo;
   final int ayahNo;
-  final String arabicText;
-  final String banglaTranslation;
+  final String? arabicText;
+  final String? banglaTranslation;
   const ExampleAyah(
       {required this.id,
       required this.wordId,
       required this.surahNo,
       required this.ayahNo,
-      required this.arabicText,
-      required this.banglaTranslation});
+      this.arabicText,
+      this.banglaTranslation});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -797,8 +839,12 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
     map['word_id'] = Variable<int>(wordId);
     map['surah_no'] = Variable<int>(surahNo);
     map['ayah_no'] = Variable<int>(ayahNo);
-    map['arabic_text'] = Variable<String>(arabicText);
-    map['bangla_translation'] = Variable<String>(banglaTranslation);
+    if (!nullToAbsent || arabicText != null) {
+      map['arabic_text'] = Variable<String>(arabicText);
+    }
+    if (!nullToAbsent || banglaTranslation != null) {
+      map['bangla_translation'] = Variable<String>(banglaTranslation);
+    }
     return map;
   }
 
@@ -808,8 +854,12 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
       wordId: Value(wordId),
       surahNo: Value(surahNo),
       ayahNo: Value(ayahNo),
-      arabicText: Value(arabicText),
-      banglaTranslation: Value(banglaTranslation),
+      arabicText: arabicText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(arabicText),
+      banglaTranslation: banglaTranslation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(banglaTranslation),
     );
   }
 
@@ -821,8 +871,9 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
       wordId: serializer.fromJson<int>(json['wordId']),
       surahNo: serializer.fromJson<int>(json['surahNo']),
       ayahNo: serializer.fromJson<int>(json['ayahNo']),
-      arabicText: serializer.fromJson<String>(json['arabicText']),
-      banglaTranslation: serializer.fromJson<String>(json['banglaTranslation']),
+      arabicText: serializer.fromJson<String?>(json['arabicText']),
+      banglaTranslation:
+          serializer.fromJson<String?>(json['banglaTranslation']),
     );
   }
   @override
@@ -833,8 +884,8 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
       'wordId': serializer.toJson<int>(wordId),
       'surahNo': serializer.toJson<int>(surahNo),
       'ayahNo': serializer.toJson<int>(ayahNo),
-      'arabicText': serializer.toJson<String>(arabicText),
-      'banglaTranslation': serializer.toJson<String>(banglaTranslation),
+      'arabicText': serializer.toJson<String?>(arabicText),
+      'banglaTranslation': serializer.toJson<String?>(banglaTranslation),
     };
   }
 
@@ -843,15 +894,17 @@ class ExampleAyah extends DataClass implements Insertable<ExampleAyah> {
           int? wordId,
           int? surahNo,
           int? ayahNo,
-          String? arabicText,
-          String? banglaTranslation}) =>
+          Value<String?> arabicText = const Value.absent(),
+          Value<String?> banglaTranslation = const Value.absent()}) =>
       ExampleAyah(
         id: id ?? this.id,
         wordId: wordId ?? this.wordId,
         surahNo: surahNo ?? this.surahNo,
         ayahNo: ayahNo ?? this.ayahNo,
-        arabicText: arabicText ?? this.arabicText,
-        banglaTranslation: banglaTranslation ?? this.banglaTranslation,
+        arabicText: arabicText.present ? arabicText.value : this.arabicText,
+        banglaTranslation: banglaTranslation.present
+            ? banglaTranslation.value
+            : this.banglaTranslation,
       );
   ExampleAyah copyWithCompanion(ExampleAyahsCompanion data) {
     return ExampleAyah(
@@ -900,8 +953,8 @@ class ExampleAyahsCompanion extends UpdateCompanion<ExampleAyah> {
   final Value<int> wordId;
   final Value<int> surahNo;
   final Value<int> ayahNo;
-  final Value<String> arabicText;
-  final Value<String> banglaTranslation;
+  final Value<String?> arabicText;
+  final Value<String?> banglaTranslation;
   const ExampleAyahsCompanion({
     this.id = const Value.absent(),
     this.wordId = const Value.absent(),
@@ -915,13 +968,11 @@ class ExampleAyahsCompanion extends UpdateCompanion<ExampleAyah> {
     required int wordId,
     required int surahNo,
     required int ayahNo,
-    required String arabicText,
-    required String banglaTranslation,
+    this.arabicText = const Value.absent(),
+    this.banglaTranslation = const Value.absent(),
   })  : wordId = Value(wordId),
         surahNo = Value(surahNo),
-        ayahNo = Value(ayahNo),
-        arabicText = Value(arabicText),
-        banglaTranslation = Value(banglaTranslation);
+        ayahNo = Value(ayahNo);
   static Insertable<ExampleAyah> custom({
     Expression<int>? id,
     Expression<int>? wordId,
@@ -945,8 +996,8 @@ class ExampleAyahsCompanion extends UpdateCompanion<ExampleAyah> {
       Value<int>? wordId,
       Value<int>? surahNo,
       Value<int>? ayahNo,
-      Value<String>? arabicText,
-      Value<String>? banglaTranslation}) {
+      Value<String?>? arabicText,
+      Value<String?>? banglaTranslation}) {
     return ExampleAyahsCompanion(
       id: id ?? this.id,
       wordId: wordId ?? this.wordId,
@@ -1059,8 +1110,8 @@ class $RefrainsTable extends Refrains with TableInfo<$RefrainsTable, Refrain> {
       const VerificationMeta('teachingNoteBn');
   @override
   late final GeneratedColumn<String> teachingNoteBn = GeneratedColumn<String>(
-      'teaching_note_bn', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'teaching_note_bn', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _verificationStatusMeta =
       const VerificationMeta('verificationStatus');
   @override
@@ -1153,8 +1204,6 @@ class $RefrainsTable extends Refrains with TableInfo<$RefrainsTable, Refrain> {
           _teachingNoteBnMeta,
           teachingNoteBn.isAcceptableOrUnknown(
               data['teaching_note_bn']!, _teachingNoteBnMeta));
-    } else if (isInserting) {
-      context.missing(_teachingNoteBnMeta);
     }
     if (data.containsKey('verification_status')) {
       context.handle(
@@ -1190,7 +1239,7 @@ class $RefrainsTable extends Refrains with TableInfo<$RefrainsTable, Refrain> {
       refAyah: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}ref_ayah'])!,
       teachingNoteBn: attachedDatabase.typeMapping.read(
-          DriftSqlType.string, data['${effectivePrefix}teaching_note_bn'])!,
+          DriftSqlType.string, data['${effectivePrefix}teaching_note_bn']),
       verificationStatus: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}verification_status'])!,
     );
@@ -1212,7 +1261,7 @@ class Refrain extends DataClass implements Insertable<Refrain> {
   final int occurrenceCount;
   final int refSurah;
   final int refAyah;
-  final String teachingNoteBn;
+  final String? teachingNoteBn;
   final String verificationStatus;
   const Refrain(
       {required this.id,
@@ -1224,7 +1273,7 @@ class Refrain extends DataClass implements Insertable<Refrain> {
       required this.occurrenceCount,
       required this.refSurah,
       required this.refAyah,
-      required this.teachingNoteBn,
+      this.teachingNoteBn,
       required this.verificationStatus});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1238,7 +1287,9 @@ class Refrain extends DataClass implements Insertable<Refrain> {
     map['occurrence_count'] = Variable<int>(occurrenceCount);
     map['ref_surah'] = Variable<int>(refSurah);
     map['ref_ayah'] = Variable<int>(refAyah);
-    map['teaching_note_bn'] = Variable<String>(teachingNoteBn);
+    if (!nullToAbsent || teachingNoteBn != null) {
+      map['teaching_note_bn'] = Variable<String>(teachingNoteBn);
+    }
     map['verification_status'] = Variable<String>(verificationStatus);
     return map;
   }
@@ -1254,7 +1305,9 @@ class Refrain extends DataClass implements Insertable<Refrain> {
       occurrenceCount: Value(occurrenceCount),
       refSurah: Value(refSurah),
       refAyah: Value(refAyah),
-      teachingNoteBn: Value(teachingNoteBn),
+      teachingNoteBn: teachingNoteBn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(teachingNoteBn),
       verificationStatus: Value(verificationStatus),
     );
   }
@@ -1272,7 +1325,7 @@ class Refrain extends DataClass implements Insertable<Refrain> {
       occurrenceCount: serializer.fromJson<int>(json['occurrenceCount']),
       refSurah: serializer.fromJson<int>(json['refSurah']),
       refAyah: serializer.fromJson<int>(json['refAyah']),
-      teachingNoteBn: serializer.fromJson<String>(json['teachingNoteBn']),
+      teachingNoteBn: serializer.fromJson<String?>(json['teachingNoteBn']),
       verificationStatus:
           serializer.fromJson<String>(json['verificationStatus']),
     );
@@ -1290,7 +1343,7 @@ class Refrain extends DataClass implements Insertable<Refrain> {
       'occurrenceCount': serializer.toJson<int>(occurrenceCount),
       'refSurah': serializer.toJson<int>(refSurah),
       'refAyah': serializer.toJson<int>(refAyah),
-      'teachingNoteBn': serializer.toJson<String>(teachingNoteBn),
+      'teachingNoteBn': serializer.toJson<String?>(teachingNoteBn),
       'verificationStatus': serializer.toJson<String>(verificationStatus),
     };
   }
@@ -1305,7 +1358,7 @@ class Refrain extends DataClass implements Insertable<Refrain> {
           int? occurrenceCount,
           int? refSurah,
           int? refAyah,
-          String? teachingNoteBn,
+          Value<String?> teachingNoteBn = const Value.absent(),
           String? verificationStatus}) =>
       Refrain(
         id: id ?? this.id,
@@ -1317,7 +1370,8 @@ class Refrain extends DataClass implements Insertable<Refrain> {
         occurrenceCount: occurrenceCount ?? this.occurrenceCount,
         refSurah: refSurah ?? this.refSurah,
         refAyah: refAyah ?? this.refAyah,
-        teachingNoteBn: teachingNoteBn ?? this.teachingNoteBn,
+        teachingNoteBn:
+            teachingNoteBn.present ? teachingNoteBn.value : this.teachingNoteBn,
         verificationStatus: verificationStatus ?? this.verificationStatus,
       );
   Refrain copyWithCompanion(RefrainsCompanion data) {
@@ -1402,7 +1456,7 @@ class RefrainsCompanion extends UpdateCompanion<Refrain> {
   final Value<int> occurrenceCount;
   final Value<int> refSurah;
   final Value<int> refAyah;
-  final Value<String> teachingNoteBn;
+  final Value<String?> teachingNoteBn;
   final Value<String> verificationStatus;
   const RefrainsCompanion({
     this.id = const Value.absent(),
@@ -1427,7 +1481,7 @@ class RefrainsCompanion extends UpdateCompanion<Refrain> {
     required int occurrenceCount,
     required int refSurah,
     required int refAyah,
-    required String teachingNoteBn,
+    this.teachingNoteBn = const Value.absent(),
     this.verificationStatus = const Value.absent(),
   })  : groupId = Value(groupId),
         arabic = Value(arabic),
@@ -1436,8 +1490,7 @@ class RefrainsCompanion extends UpdateCompanion<Refrain> {
         english = Value(english),
         occurrenceCount = Value(occurrenceCount),
         refSurah = Value(refSurah),
-        refAyah = Value(refAyah),
-        teachingNoteBn = Value(teachingNoteBn);
+        refAyah = Value(refAyah);
   static Insertable<Refrain> custom({
     Expression<int>? id,
     Expression<int>? groupId,
@@ -1476,7 +1529,7 @@ class RefrainsCompanion extends UpdateCompanion<Refrain> {
       Value<int>? occurrenceCount,
       Value<int>? refSurah,
       Value<int>? refAyah,
-      Value<String>? teachingNoteBn,
+      Value<String?>? teachingNoteBn,
       Value<String>? verificationStatus}) {
     return RefrainsCompanion(
       id: id ?? this.id,
@@ -1597,20 +1650,20 @@ class $Names99Table extends Names99 with TableInfo<$Names99Table, Name99> {
       const VerificationMeta('occurrenceCount');
   @override
   late final GeneratedColumn<int> occurrenceCount = GeneratedColumn<int>(
-      'occurrence_count', aliasedName, false,
-      type: DriftSqlType.int, requiredDuringInsert: true);
+      'occurrence_count', aliasedName, true,
+      type: DriftSqlType.int, requiredDuringInsert: false);
   static const VerificationMeta _refTextMeta =
       const VerificationMeta('refText');
   @override
   late final GeneratedColumn<String> refText = GeneratedColumn<String>(
-      'ref_text', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'ref_text', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _hookFactBnMeta =
       const VerificationMeta('hookFactBn');
   @override
   late final GeneratedColumn<String> hookFactBn = GeneratedColumn<String>(
-      'hook_fact_bn', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
+      'hook_fact_bn', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _verificationStatusMeta =
       const VerificationMeta('verificationStatus');
   @override
@@ -1682,22 +1735,16 @@ class $Names99Table extends Names99 with TableInfo<$Names99Table, Name99> {
           _occurrenceCountMeta,
           occurrenceCount.isAcceptableOrUnknown(
               data['occurrence_count']!, _occurrenceCountMeta));
-    } else if (isInserting) {
-      context.missing(_occurrenceCountMeta);
     }
     if (data.containsKey('ref_text')) {
       context.handle(_refTextMeta,
           refText.isAcceptableOrUnknown(data['ref_text']!, _refTextMeta));
-    } else if (isInserting) {
-      context.missing(_refTextMeta);
     }
     if (data.containsKey('hook_fact_bn')) {
       context.handle(
           _hookFactBnMeta,
           hookFactBn.isAcceptableOrUnknown(
               data['hook_fact_bn']!, _hookFactBnMeta));
-    } else if (isInserting) {
-      context.missing(_hookFactBnMeta);
     }
     if (data.containsKey('verification_status')) {
       context.handle(
@@ -1727,11 +1774,11 @@ class $Names99Table extends Names99 with TableInfo<$Names99Table, Name99> {
       english: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}english'])!,
       occurrenceCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}occurrence_count'])!,
+          .read(DriftSqlType.int, data['${effectivePrefix}occurrence_count']),
       refText: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}ref_text'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}ref_text']),
       hookFactBn: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}hook_fact_bn'])!,
+          .read(DriftSqlType.string, data['${effectivePrefix}hook_fact_bn']),
       verificationStatus: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}verification_status'])!,
     );
@@ -1750,9 +1797,9 @@ class Name99 extends DataClass implements Insertable<Name99> {
   final String transliteration;
   final String bangla;
   final String english;
-  final int occurrenceCount;
-  final String refText;
-  final String hookFactBn;
+  final int? occurrenceCount;
+  final String? refText;
+  final String? hookFactBn;
   final String verificationStatus;
   const Name99(
       {required this.id,
@@ -1761,9 +1808,9 @@ class Name99 extends DataClass implements Insertable<Name99> {
       required this.transliteration,
       required this.bangla,
       required this.english,
-      required this.occurrenceCount,
-      required this.refText,
-      required this.hookFactBn,
+      this.occurrenceCount,
+      this.refText,
+      this.hookFactBn,
       required this.verificationStatus});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1774,9 +1821,15 @@ class Name99 extends DataClass implements Insertable<Name99> {
     map['transliteration'] = Variable<String>(transliteration);
     map['bangla'] = Variable<String>(bangla);
     map['english'] = Variable<String>(english);
-    map['occurrence_count'] = Variable<int>(occurrenceCount);
-    map['ref_text'] = Variable<String>(refText);
-    map['hook_fact_bn'] = Variable<String>(hookFactBn);
+    if (!nullToAbsent || occurrenceCount != null) {
+      map['occurrence_count'] = Variable<int>(occurrenceCount);
+    }
+    if (!nullToAbsent || refText != null) {
+      map['ref_text'] = Variable<String>(refText);
+    }
+    if (!nullToAbsent || hookFactBn != null) {
+      map['hook_fact_bn'] = Variable<String>(hookFactBn);
+    }
     map['verification_status'] = Variable<String>(verificationStatus);
     return map;
   }
@@ -1789,9 +1842,15 @@ class Name99 extends DataClass implements Insertable<Name99> {
       transliteration: Value(transliteration),
       bangla: Value(bangla),
       english: Value(english),
-      occurrenceCount: Value(occurrenceCount),
-      refText: Value(refText),
-      hookFactBn: Value(hookFactBn),
+      occurrenceCount: occurrenceCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(occurrenceCount),
+      refText: refText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(refText),
+      hookFactBn: hookFactBn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hookFactBn),
       verificationStatus: Value(verificationStatus),
     );
   }
@@ -1806,9 +1865,9 @@ class Name99 extends DataClass implements Insertable<Name99> {
       transliteration: serializer.fromJson<String>(json['transliteration']),
       bangla: serializer.fromJson<String>(json['bangla']),
       english: serializer.fromJson<String>(json['english']),
-      occurrenceCount: serializer.fromJson<int>(json['occurrenceCount']),
-      refText: serializer.fromJson<String>(json['refText']),
-      hookFactBn: serializer.fromJson<String>(json['hookFactBn']),
+      occurrenceCount: serializer.fromJson<int?>(json['occurrenceCount']),
+      refText: serializer.fromJson<String?>(json['refText']),
+      hookFactBn: serializer.fromJson<String?>(json['hookFactBn']),
       verificationStatus:
           serializer.fromJson<String>(json['verificationStatus']),
     );
@@ -1823,9 +1882,9 @@ class Name99 extends DataClass implements Insertable<Name99> {
       'transliteration': serializer.toJson<String>(transliteration),
       'bangla': serializer.toJson<String>(bangla),
       'english': serializer.toJson<String>(english),
-      'occurrenceCount': serializer.toJson<int>(occurrenceCount),
-      'refText': serializer.toJson<String>(refText),
-      'hookFactBn': serializer.toJson<String>(hookFactBn),
+      'occurrenceCount': serializer.toJson<int?>(occurrenceCount),
+      'refText': serializer.toJson<String?>(refText),
+      'hookFactBn': serializer.toJson<String?>(hookFactBn),
       'verificationStatus': serializer.toJson<String>(verificationStatus),
     };
   }
@@ -1837,9 +1896,9 @@ class Name99 extends DataClass implements Insertable<Name99> {
           String? transliteration,
           String? bangla,
           String? english,
-          int? occurrenceCount,
-          String? refText,
-          String? hookFactBn,
+          Value<int?> occurrenceCount = const Value.absent(),
+          Value<String?> refText = const Value.absent(),
+          Value<String?> hookFactBn = const Value.absent(),
           String? verificationStatus}) =>
       Name99(
         id: id ?? this.id,
@@ -1848,9 +1907,11 @@ class Name99 extends DataClass implements Insertable<Name99> {
         transliteration: transliteration ?? this.transliteration,
         bangla: bangla ?? this.bangla,
         english: english ?? this.english,
-        occurrenceCount: occurrenceCount ?? this.occurrenceCount,
-        refText: refText ?? this.refText,
-        hookFactBn: hookFactBn ?? this.hookFactBn,
+        occurrenceCount: occurrenceCount.present
+            ? occurrenceCount.value
+            : this.occurrenceCount,
+        refText: refText.present ? refText.value : this.refText,
+        hookFactBn: hookFactBn.present ? hookFactBn.value : this.hookFactBn,
         verificationStatus: verificationStatus ?? this.verificationStatus,
       );
   Name99 copyWithCompanion(Names99Companion data) {
@@ -1918,9 +1979,9 @@ class Names99Companion extends UpdateCompanion<Name99> {
   final Value<String> transliteration;
   final Value<String> bangla;
   final Value<String> english;
-  final Value<int> occurrenceCount;
-  final Value<String> refText;
-  final Value<String> hookFactBn;
+  final Value<int?> occurrenceCount;
+  final Value<String?> refText;
+  final Value<String?> hookFactBn;
   final Value<String> verificationStatus;
   const Names99Companion({
     this.id = const Value.absent(),
@@ -1941,18 +2002,15 @@ class Names99Companion extends UpdateCompanion<Name99> {
     required String transliteration,
     required String bangla,
     required String english,
-    required int occurrenceCount,
-    required String refText,
-    required String hookFactBn,
+    this.occurrenceCount = const Value.absent(),
+    this.refText = const Value.absent(),
+    this.hookFactBn = const Value.absent(),
     this.verificationStatus = const Value.absent(),
   })  : position = Value(position),
         arabic = Value(arabic),
         transliteration = Value(transliteration),
         bangla = Value(bangla),
-        english = Value(english),
-        occurrenceCount = Value(occurrenceCount),
-        refText = Value(refText),
-        hookFactBn = Value(hookFactBn);
+        english = Value(english);
   static Insertable<Name99> custom({
     Expression<int>? id,
     Expression<int>? position,
@@ -1986,9 +2044,9 @@ class Names99Companion extends UpdateCompanion<Name99> {
       Value<String>? transliteration,
       Value<String>? bangla,
       Value<String>? english,
-      Value<int>? occurrenceCount,
-      Value<String>? refText,
-      Value<String>? hookFactBn,
+      Value<int?>? occurrenceCount,
+      Value<String?>? refText,
+      Value<String?>? hookFactBn,
       Value<String>? verificationStatus}) {
     return Names99Companion(
       id: id ?? this.id,
@@ -2537,6 +2595,11 @@ class $SurahWordsTable extends SurahWords
   late final GeneratedColumn<String> banglaGloss = GeneratedColumn<String>(
       'bangla_gloss', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _rootMeta = const VerificationMeta('root');
+  @override
+  late final GeneratedColumn<String> root = GeneratedColumn<String>(
+      'root', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _isKnownWordMeta =
       const VerificationMeta('isKnownWord');
   @override
@@ -2547,6 +2610,15 @@ class $SurahWordsTable extends SurahWords
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("is_known_word" IN (0, 1))'),
       defaultValue: const Constant(false));
+  static const VerificationMeta _linkedWordIdMeta =
+      const VerificationMeta('linkedWordId');
+  @override
+  late final GeneratedColumn<int> linkedWordId = GeneratedColumn<int>(
+      'linked_word_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES words (id)'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2556,7 +2628,9 @@ class $SurahWordsTable extends SurahWords
         arabic,
         transliteration,
         banglaGloss,
-        isKnownWord
+        root,
+        isKnownWord,
+        linkedWordId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2613,11 +2687,21 @@ class $SurahWordsTable extends SurahWords
     } else if (isInserting) {
       context.missing(_banglaGlossMeta);
     }
+    if (data.containsKey('root')) {
+      context.handle(
+          _rootMeta, root.isAcceptableOrUnknown(data['root']!, _rootMeta));
+    }
     if (data.containsKey('is_known_word')) {
       context.handle(
           _isKnownWordMeta,
           isKnownWord.isAcceptableOrUnknown(
               data['is_known_word']!, _isKnownWordMeta));
+    }
+    if (data.containsKey('linked_word_id')) {
+      context.handle(
+          _linkedWordIdMeta,
+          linkedWordId.isAcceptableOrUnknown(
+              data['linked_word_id']!, _linkedWordIdMeta));
     }
     return context;
   }
@@ -2642,8 +2726,12 @@ class $SurahWordsTable extends SurahWords
           DriftSqlType.string, data['${effectivePrefix}transliteration'])!,
       banglaGloss: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}bangla_gloss'])!,
+      root: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}root']),
       isKnownWord: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_known_word'])!,
+      linkedWordId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}linked_word_id']),
     );
   }
 
@@ -2661,7 +2749,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
   final String arabic;
   final String transliteration;
   final String banglaGloss;
+  final String? root;
   final bool isKnownWord;
+  final int? linkedWordId;
   const SurahWord(
       {required this.id,
       required this.surahId,
@@ -2670,7 +2760,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
       required this.arabic,
       required this.transliteration,
       required this.banglaGloss,
-      required this.isKnownWord});
+      this.root,
+      required this.isKnownWord,
+      this.linkedWordId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2681,7 +2773,13 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
     map['arabic'] = Variable<String>(arabic);
     map['transliteration'] = Variable<String>(transliteration);
     map['bangla_gloss'] = Variable<String>(banglaGloss);
+    if (!nullToAbsent || root != null) {
+      map['root'] = Variable<String>(root);
+    }
     map['is_known_word'] = Variable<bool>(isKnownWord);
+    if (!nullToAbsent || linkedWordId != null) {
+      map['linked_word_id'] = Variable<int>(linkedWordId);
+    }
     return map;
   }
 
@@ -2694,7 +2792,11 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
       arabic: Value(arabic),
       transliteration: Value(transliteration),
       banglaGloss: Value(banglaGloss),
+      root: root == null && nullToAbsent ? const Value.absent() : Value(root),
       isKnownWord: Value(isKnownWord),
+      linkedWordId: linkedWordId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedWordId),
     );
   }
 
@@ -2709,7 +2811,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
       arabic: serializer.fromJson<String>(json['arabic']),
       transliteration: serializer.fromJson<String>(json['transliteration']),
       banglaGloss: serializer.fromJson<String>(json['banglaGloss']),
+      root: serializer.fromJson<String?>(json['root']),
       isKnownWord: serializer.fromJson<bool>(json['isKnownWord']),
+      linkedWordId: serializer.fromJson<int?>(json['linkedWordId']),
     );
   }
   @override
@@ -2723,7 +2827,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
       'arabic': serializer.toJson<String>(arabic),
       'transliteration': serializer.toJson<String>(transliteration),
       'banglaGloss': serializer.toJson<String>(banglaGloss),
+      'root': serializer.toJson<String?>(root),
       'isKnownWord': serializer.toJson<bool>(isKnownWord),
+      'linkedWordId': serializer.toJson<int?>(linkedWordId),
     };
   }
 
@@ -2735,7 +2841,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
           String? arabic,
           String? transliteration,
           String? banglaGloss,
-          bool? isKnownWord}) =>
+          Value<String?> root = const Value.absent(),
+          bool? isKnownWord,
+          Value<int?> linkedWordId = const Value.absent()}) =>
       SurahWord(
         id: id ?? this.id,
         surahId: surahId ?? this.surahId,
@@ -2744,7 +2852,10 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
         arabic: arabic ?? this.arabic,
         transliteration: transliteration ?? this.transliteration,
         banglaGloss: banglaGloss ?? this.banglaGloss,
+        root: root.present ? root.value : this.root,
         isKnownWord: isKnownWord ?? this.isKnownWord,
+        linkedWordId:
+            linkedWordId.present ? linkedWordId.value : this.linkedWordId,
       );
   SurahWord copyWithCompanion(SurahWordsCompanion data) {
     return SurahWord(
@@ -2760,8 +2871,12 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
           : this.transliteration,
       banglaGloss:
           data.banglaGloss.present ? data.banglaGloss.value : this.banglaGloss,
+      root: data.root.present ? data.root.value : this.root,
       isKnownWord:
           data.isKnownWord.present ? data.isKnownWord.value : this.isKnownWord,
+      linkedWordId: data.linkedWordId.present
+          ? data.linkedWordId.value
+          : this.linkedWordId,
     );
   }
 
@@ -2775,14 +2890,16 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
           ..write('arabic: $arabic, ')
           ..write('transliteration: $transliteration, ')
           ..write('banglaGloss: $banglaGloss, ')
-          ..write('isKnownWord: $isKnownWord')
+          ..write('root: $root, ')
+          ..write('isKnownWord: $isKnownWord, ')
+          ..write('linkedWordId: $linkedWordId')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(id, surahId, ayahNo, wordPosition, arabic,
-      transliteration, banglaGloss, isKnownWord);
+      transliteration, banglaGloss, root, isKnownWord, linkedWordId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2794,7 +2911,9 @@ class SurahWord extends DataClass implements Insertable<SurahWord> {
           other.arabic == this.arabic &&
           other.transliteration == this.transliteration &&
           other.banglaGloss == this.banglaGloss &&
-          other.isKnownWord == this.isKnownWord);
+          other.root == this.root &&
+          other.isKnownWord == this.isKnownWord &&
+          other.linkedWordId == this.linkedWordId);
 }
 
 class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
@@ -2805,7 +2924,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
   final Value<String> arabic;
   final Value<String> transliteration;
   final Value<String> banglaGloss;
+  final Value<String?> root;
   final Value<bool> isKnownWord;
+  final Value<int?> linkedWordId;
   const SurahWordsCompanion({
     this.id = const Value.absent(),
     this.surahId = const Value.absent(),
@@ -2814,7 +2935,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
     this.arabic = const Value.absent(),
     this.transliteration = const Value.absent(),
     this.banglaGloss = const Value.absent(),
+    this.root = const Value.absent(),
     this.isKnownWord = const Value.absent(),
+    this.linkedWordId = const Value.absent(),
   });
   SurahWordsCompanion.insert({
     this.id = const Value.absent(),
@@ -2824,7 +2947,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
     required String arabic,
     required String transliteration,
     required String banglaGloss,
+    this.root = const Value.absent(),
     this.isKnownWord = const Value.absent(),
+    this.linkedWordId = const Value.absent(),
   })  : surahId = Value(surahId),
         ayahNo = Value(ayahNo),
         wordPosition = Value(wordPosition),
@@ -2839,7 +2964,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
     Expression<String>? arabic,
     Expression<String>? transliteration,
     Expression<String>? banglaGloss,
+    Expression<String>? root,
     Expression<bool>? isKnownWord,
+    Expression<int>? linkedWordId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2849,7 +2976,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
       if (arabic != null) 'arabic': arabic,
       if (transliteration != null) 'transliteration': transliteration,
       if (banglaGloss != null) 'bangla_gloss': banglaGloss,
+      if (root != null) 'root': root,
       if (isKnownWord != null) 'is_known_word': isKnownWord,
+      if (linkedWordId != null) 'linked_word_id': linkedWordId,
     });
   }
 
@@ -2861,7 +2990,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
       Value<String>? arabic,
       Value<String>? transliteration,
       Value<String>? banglaGloss,
-      Value<bool>? isKnownWord}) {
+      Value<String?>? root,
+      Value<bool>? isKnownWord,
+      Value<int?>? linkedWordId}) {
     return SurahWordsCompanion(
       id: id ?? this.id,
       surahId: surahId ?? this.surahId,
@@ -2870,7 +3001,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
       arabic: arabic ?? this.arabic,
       transliteration: transliteration ?? this.transliteration,
       banglaGloss: banglaGloss ?? this.banglaGloss,
+      root: root ?? this.root,
       isKnownWord: isKnownWord ?? this.isKnownWord,
+      linkedWordId: linkedWordId ?? this.linkedWordId,
     );
   }
 
@@ -2898,8 +3031,14 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
     if (banglaGloss.present) {
       map['bangla_gloss'] = Variable<String>(banglaGloss.value);
     }
+    if (root.present) {
+      map['root'] = Variable<String>(root.value);
+    }
     if (isKnownWord.present) {
       map['is_known_word'] = Variable<bool>(isKnownWord.value);
+    }
+    if (linkedWordId.present) {
+      map['linked_word_id'] = Variable<int>(linkedWordId.value);
     }
     return map;
   }
@@ -2914,7 +3053,9 @@ class SurahWordsCompanion extends UpdateCompanion<SurahWord> {
           ..write('arabic: $arabic, ')
           ..write('transliteration: $transliteration, ')
           ..write('banglaGloss: $banglaGloss, ')
-          ..write('isKnownWord: $isKnownWord')
+          ..write('root: $root, ')
+          ..write('isKnownWord: $isKnownWord, ')
+          ..write('linkedWordId: $linkedWordId')
           ..write(')'))
         .toString();
   }
@@ -4573,8 +4714,14 @@ class $RefrainGroupsTable extends RefrainGroups
   late final GeneratedColumn<int> sort = GeneratedColumn<int>(
       'sort', aliasedName, false,
       type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _notesBnMeta =
+      const VerificationMeta('notesBn');
   @override
-  List<GeneratedColumn> get $columns => [id, titleBn, icon, sort];
+  late final GeneratedColumn<String> notesBn = GeneratedColumn<String>(
+      'notes_bn', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [id, titleBn, icon, sort, notesBn];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4606,6 +4753,10 @@ class $RefrainGroupsTable extends RefrainGroups
     } else if (isInserting) {
       context.missing(_sortMeta);
     }
+    if (data.containsKey('notes_bn')) {
+      context.handle(_notesBnMeta,
+          notesBn.isAcceptableOrUnknown(data['notes_bn']!, _notesBnMeta));
+    }
     return context;
   }
 
@@ -4623,6 +4774,8 @@ class $RefrainGroupsTable extends RefrainGroups
           .read(DriftSqlType.string, data['${effectivePrefix}icon'])!,
       sort: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}sort'])!,
+      notesBn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes_bn']),
     );
   }
 
@@ -4637,11 +4790,13 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
   final String titleBn;
   final String icon;
   final int sort;
+  final String? notesBn;
   const RefrainGroup(
       {required this.id,
       required this.titleBn,
       required this.icon,
-      required this.sort});
+      required this.sort,
+      this.notesBn});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4649,6 +4804,9 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
     map['title_bn'] = Variable<String>(titleBn);
     map['icon'] = Variable<String>(icon);
     map['sort'] = Variable<int>(sort);
+    if (!nullToAbsent || notesBn != null) {
+      map['notes_bn'] = Variable<String>(notesBn);
+    }
     return map;
   }
 
@@ -4658,6 +4816,9 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
       titleBn: Value(titleBn),
       icon: Value(icon),
       sort: Value(sort),
+      notesBn: notesBn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notesBn),
     );
   }
 
@@ -4669,6 +4830,7 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
       titleBn: serializer.fromJson<String>(json['titleBn']),
       icon: serializer.fromJson<String>(json['icon']),
       sort: serializer.fromJson<int>(json['sort']),
+      notesBn: serializer.fromJson<String?>(json['notesBn']),
     );
   }
   @override
@@ -4679,15 +4841,22 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
       'titleBn': serializer.toJson<String>(titleBn),
       'icon': serializer.toJson<String>(icon),
       'sort': serializer.toJson<int>(sort),
+      'notesBn': serializer.toJson<String?>(notesBn),
     };
   }
 
-  RefrainGroup copyWith({int? id, String? titleBn, String? icon, int? sort}) =>
+  RefrainGroup copyWith(
+          {int? id,
+          String? titleBn,
+          String? icon,
+          int? sort,
+          Value<String?> notesBn = const Value.absent()}) =>
       RefrainGroup(
         id: id ?? this.id,
         titleBn: titleBn ?? this.titleBn,
         icon: icon ?? this.icon,
         sort: sort ?? this.sort,
+        notesBn: notesBn.present ? notesBn.value : this.notesBn,
       );
   RefrainGroup copyWithCompanion(RefrainGroupsCompanion data) {
     return RefrainGroup(
@@ -4695,6 +4864,7 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
       titleBn: data.titleBn.present ? data.titleBn.value : this.titleBn,
       icon: data.icon.present ? data.icon.value : this.icon,
       sort: data.sort.present ? data.sort.value : this.sort,
+      notesBn: data.notesBn.present ? data.notesBn.value : this.notesBn,
     );
   }
 
@@ -4704,13 +4874,14 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
           ..write('id: $id, ')
           ..write('titleBn: $titleBn, ')
           ..write('icon: $icon, ')
-          ..write('sort: $sort')
+          ..write('sort: $sort, ')
+          ..write('notesBn: $notesBn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, titleBn, icon, sort);
+  int get hashCode => Object.hash(id, titleBn, icon, sort, notesBn);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4718,7 +4889,8 @@ class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
           other.id == this.id &&
           other.titleBn == this.titleBn &&
           other.icon == this.icon &&
-          other.sort == this.sort);
+          other.sort == this.sort &&
+          other.notesBn == this.notesBn);
 }
 
 class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
@@ -4726,17 +4898,20 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
   final Value<String> titleBn;
   final Value<String> icon;
   final Value<int> sort;
+  final Value<String?> notesBn;
   const RefrainGroupsCompanion({
     this.id = const Value.absent(),
     this.titleBn = const Value.absent(),
     this.icon = const Value.absent(),
     this.sort = const Value.absent(),
+    this.notesBn = const Value.absent(),
   });
   RefrainGroupsCompanion.insert({
     this.id = const Value.absent(),
     required String titleBn,
     required String icon,
     required int sort,
+    this.notesBn = const Value.absent(),
   })  : titleBn = Value(titleBn),
         icon = Value(icon),
         sort = Value(sort);
@@ -4745,12 +4920,14 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
     Expression<String>? titleBn,
     Expression<String>? icon,
     Expression<int>? sort,
+    Expression<String>? notesBn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (titleBn != null) 'title_bn': titleBn,
       if (icon != null) 'icon': icon,
       if (sort != null) 'sort': sort,
+      if (notesBn != null) 'notes_bn': notesBn,
     });
   }
 
@@ -4758,12 +4935,14 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
       {Value<int>? id,
       Value<String>? titleBn,
       Value<String>? icon,
-      Value<int>? sort}) {
+      Value<int>? sort,
+      Value<String?>? notesBn}) {
     return RefrainGroupsCompanion(
       id: id ?? this.id,
       titleBn: titleBn ?? this.titleBn,
       icon: icon ?? this.icon,
       sort: sort ?? this.sort,
+      notesBn: notesBn ?? this.notesBn,
     );
   }
 
@@ -4782,6 +4961,9 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
     if (sort.present) {
       map['sort'] = Variable<int>(sort.value);
     }
+    if (notesBn.present) {
+      map['notes_bn'] = Variable<String>(notesBn.value);
+    }
     return map;
   }
 
@@ -4791,7 +4973,8 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
           ..write('id: $id, ')
           ..write('titleBn: $titleBn, ')
           ..write('icon: $icon, ')
-          ..write('sort: $sort')
+          ..write('sort: $sort, ')
+          ..write('notesBn: $notesBn')
           ..write(')'))
         .toString();
   }
@@ -4843,9 +5026,10 @@ typedef $$WordsTableCreateCompanionBuilder = WordsCompanion Function({
   Value<String?> root,
   required String wordType,
   required int occurrenceCount,
+  Value<String?> occurrenceNote,
   required int dayNumber,
   required int orderInDay,
-  required String hookFactBn,
+  Value<String?> hookFactBn,
   Value<String?> audioAsset,
   Value<String> verificationStatus,
 });
@@ -4858,9 +5042,10 @@ typedef $$WordsTableUpdateCompanionBuilder = WordsCompanion Function({
   Value<String?> root,
   Value<String> wordType,
   Value<int> occurrenceCount,
+  Value<String?> occurrenceNote,
   Value<int> dayNumber,
   Value<int> orderInDay,
-  Value<String> hookFactBn,
+  Value<String?> hookFactBn,
   Value<String?> audioAsset,
   Value<String> verificationStatus,
 });
@@ -4879,6 +5064,20 @@ final class $$WordsTableReferences
         .filter((f) => f.wordId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_exampleAyahsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
+
+  static MultiTypedResultKey<$SurahWordsTable, List<SurahWord>>
+      _surahWordsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.surahWords,
+              aliasName: 'words__id__surah_words__linked_word_id');
+
+  $$SurahWordsTableProcessedTableManager get surahWordsRefs {
+    final manager = $$SurahWordsTableTableManager($_db, $_db.surahWords)
+        .filter((f) => f.linkedWordId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_surahWordsRefsTable($_db));
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
@@ -4919,6 +5118,10 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
       column: $table.occurrenceCount,
       builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get occurrenceNote => $composableBuilder(
+      column: $table.occurrenceNote,
+      builder: (column) => ColumnFilters(column));
+
   ColumnFilters<int> get dayNumber => $composableBuilder(
       column: $table.dayNumber, builder: (column) => ColumnFilters(column));
 
@@ -4948,6 +5151,27 @@ class $$WordsTableFilterComposer extends Composer<_$AppDatabase, $WordsTable> {
             $$ExampleAyahsTableFilterComposer(
               $db: $db,
               $table: $db.exampleAyahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> surahWordsRefs(
+      Expression<bool> Function($$SurahWordsTableFilterComposer f) f) {
+    final $$SurahWordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.surahWords,
+        getReferencedColumn: (t) => t.linkedWordId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahWordsTableFilterComposer(
+              $db: $db,
+              $table: $db.surahWords,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -4992,6 +5216,10 @@ class $$WordsTableOrderingComposer
 
   ColumnOrderings<int> get occurrenceCount => $composableBuilder(
       column: $table.occurrenceCount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get occurrenceNote => $composableBuilder(
+      column: $table.occurrenceNote,
       builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<int> get dayNumber => $composableBuilder(
@@ -5044,6 +5272,9 @@ class $$WordsTableAnnotationComposer
   GeneratedColumn<int> get occurrenceCount => $composableBuilder(
       column: $table.occurrenceCount, builder: (column) => column);
 
+  GeneratedColumn<String> get occurrenceNote => $composableBuilder(
+      column: $table.occurrenceNote, builder: (column) => column);
+
   GeneratedColumn<int> get dayNumber =>
       $composableBuilder(column: $table.dayNumber, builder: (column) => column);
 
@@ -5079,6 +5310,27 @@ class $$WordsTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> surahWordsRefs<T extends Object>(
+      Expression<T> Function($$SurahWordsTableAnnotationComposer a) f) {
+    final $$SurahWordsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.surahWords,
+        getReferencedColumn: (t) => t.linkedWordId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahWordsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.surahWords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$WordsTableTableManager extends RootTableManager<
@@ -5092,7 +5344,7 @@ class $$WordsTableTableManager extends RootTableManager<
     $$WordsTableUpdateCompanionBuilder,
     (Word, $$WordsTableReferences),
     Word,
-    PrefetchHooks Function({bool exampleAyahsRefs})> {
+    PrefetchHooks Function({bool exampleAyahsRefs, bool surahWordsRefs})> {
   $$WordsTableTableManager(_$AppDatabase db, $WordsTable table)
       : super(TableManagerState(
           db: db,
@@ -5112,9 +5364,10 @@ class $$WordsTableTableManager extends RootTableManager<
             Value<String?> root = const Value.absent(),
             Value<String> wordType = const Value.absent(),
             Value<int> occurrenceCount = const Value.absent(),
+            Value<String?> occurrenceNote = const Value.absent(),
             Value<int> dayNumber = const Value.absent(),
             Value<int> orderInDay = const Value.absent(),
-            Value<String> hookFactBn = const Value.absent(),
+            Value<String?> hookFactBn = const Value.absent(),
             Value<String?> audioAsset = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
@@ -5127,6 +5380,7 @@ class $$WordsTableTableManager extends RootTableManager<
             root: root,
             wordType: wordType,
             occurrenceCount: occurrenceCount,
+            occurrenceNote: occurrenceNote,
             dayNumber: dayNumber,
             orderInDay: orderInDay,
             hookFactBn: hookFactBn,
@@ -5142,9 +5396,10 @@ class $$WordsTableTableManager extends RootTableManager<
             Value<String?> root = const Value.absent(),
             required String wordType,
             required int occurrenceCount,
+            Value<String?> occurrenceNote = const Value.absent(),
             required int dayNumber,
             required int orderInDay,
-            required String hookFactBn,
+            Value<String?> hookFactBn = const Value.absent(),
             Value<String?> audioAsset = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
@@ -5157,6 +5412,7 @@ class $$WordsTableTableManager extends RootTableManager<
             root: root,
             wordType: wordType,
             occurrenceCount: occurrenceCount,
+            occurrenceNote: occurrenceNote,
             dayNumber: dayNumber,
             orderInDay: orderInDay,
             hookFactBn: hookFactBn,
@@ -5167,10 +5423,14 @@ class $$WordsTableTableManager extends RootTableManager<
               .map((e) =>
                   (e.readTable(table), $$WordsTableReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: ({exampleAyahsRefs = false}) {
+          prefetchHooksCallback: (
+              {exampleAyahsRefs = false, surahWordsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (exampleAyahsRefs) db.exampleAyahs],
+              explicitlyWatchedTables: [
+                if (exampleAyahsRefs) db.exampleAyahs,
+                if (surahWordsRefs) db.surahWords
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -5185,6 +5445,18 @@ class $$WordsTableTableManager extends RootTableManager<
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.wordId == item.id),
+                        typedResults: items),
+                  if (surahWordsRefs)
+                    await $_getPrefetchedData<Word, $WordsTable, SurahWord>(
+                        currentTable: table,
+                        referencedTable:
+                            $$WordsTableReferences._surahWordsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$WordsTableReferences(db, table, p0)
+                                .surahWordsRefs,
+                        referencedItemsForCurrentItem:
+                            (item, referencedItems) => referencedItems
+                                .where((e) => e.linkedWordId == item.id),
                         typedResults: items)
                 ];
               },
@@ -5204,15 +5476,15 @@ typedef $$WordsTableProcessedTableManager = ProcessedTableManager<
     $$WordsTableUpdateCompanionBuilder,
     (Word, $$WordsTableReferences),
     Word,
-    PrefetchHooks Function({bool exampleAyahsRefs})>;
+    PrefetchHooks Function({bool exampleAyahsRefs, bool surahWordsRefs})>;
 typedef $$ExampleAyahsTableCreateCompanionBuilder = ExampleAyahsCompanion
     Function({
   Value<int> id,
   required int wordId,
   required int surahNo,
   required int ayahNo,
-  required String arabicText,
-  required String banglaTranslation,
+  Value<String?> arabicText,
+  Value<String?> banglaTranslation,
 });
 typedef $$ExampleAyahsTableUpdateCompanionBuilder = ExampleAyahsCompanion
     Function({
@@ -5220,8 +5492,8 @@ typedef $$ExampleAyahsTableUpdateCompanionBuilder = ExampleAyahsCompanion
   Value<int> wordId,
   Value<int> surahNo,
   Value<int> ayahNo,
-  Value<String> arabicText,
-  Value<String> banglaTranslation,
+  Value<String?> arabicText,
+  Value<String?> banglaTranslation,
 });
 
 final class $$ExampleAyahsTableReferences
@@ -5407,8 +5679,8 @@ class $$ExampleAyahsTableTableManager extends RootTableManager<
             Value<int> wordId = const Value.absent(),
             Value<int> surahNo = const Value.absent(),
             Value<int> ayahNo = const Value.absent(),
-            Value<String> arabicText = const Value.absent(),
-            Value<String> banglaTranslation = const Value.absent(),
+            Value<String?> arabicText = const Value.absent(),
+            Value<String?> banglaTranslation = const Value.absent(),
           }) =>
               ExampleAyahsCompanion(
             id: id,
@@ -5423,8 +5695,8 @@ class $$ExampleAyahsTableTableManager extends RootTableManager<
             required int wordId,
             required int surahNo,
             required int ayahNo,
-            required String arabicText,
-            required String banglaTranslation,
+            Value<String?> arabicText = const Value.absent(),
+            Value<String?> banglaTranslation = const Value.absent(),
           }) =>
               ExampleAyahsCompanion.insert(
             id: id,
@@ -5500,7 +5772,7 @@ typedef $$RefrainsTableCreateCompanionBuilder = RefrainsCompanion Function({
   required int occurrenceCount,
   required int refSurah,
   required int refAyah,
-  required String teachingNoteBn,
+  Value<String?> teachingNoteBn,
   Value<String> verificationStatus,
 });
 typedef $$RefrainsTableUpdateCompanionBuilder = RefrainsCompanion Function({
@@ -5513,7 +5785,7 @@ typedef $$RefrainsTableUpdateCompanionBuilder = RefrainsCompanion Function({
   Value<int> occurrenceCount,
   Value<int> refSurah,
   Value<int> refAyah,
-  Value<String> teachingNoteBn,
+  Value<String?> teachingNoteBn,
   Value<String> verificationStatus,
 });
 
@@ -5686,7 +5958,7 @@ class $$RefrainsTableTableManager extends RootTableManager<
             Value<int> occurrenceCount = const Value.absent(),
             Value<int> refSurah = const Value.absent(),
             Value<int> refAyah = const Value.absent(),
-            Value<String> teachingNoteBn = const Value.absent(),
+            Value<String?> teachingNoteBn = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
               RefrainsCompanion(
@@ -5712,7 +5984,7 @@ class $$RefrainsTableTableManager extends RootTableManager<
             required int occurrenceCount,
             required int refSurah,
             required int refAyah,
-            required String teachingNoteBn,
+            Value<String?> teachingNoteBn = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
               RefrainsCompanion.insert(
@@ -5754,9 +6026,9 @@ typedef $$Names99TableCreateCompanionBuilder = Names99Companion Function({
   required String transliteration,
   required String bangla,
   required String english,
-  required int occurrenceCount,
-  required String refText,
-  required String hookFactBn,
+  Value<int?> occurrenceCount,
+  Value<String?> refText,
+  Value<String?> hookFactBn,
   Value<String> verificationStatus,
 });
 typedef $$Names99TableUpdateCompanionBuilder = Names99Companion Function({
@@ -5766,9 +6038,9 @@ typedef $$Names99TableUpdateCompanionBuilder = Names99Companion Function({
   Value<String> transliteration,
   Value<String> bangla,
   Value<String> english,
-  Value<int> occurrenceCount,
-  Value<String> refText,
-  Value<String> hookFactBn,
+  Value<int?> occurrenceCount,
+  Value<String?> refText,
+  Value<String?> hookFactBn,
   Value<String> verificationStatus,
 });
 
@@ -5927,9 +6199,9 @@ class $$Names99TableTableManager extends RootTableManager<
             Value<String> transliteration = const Value.absent(),
             Value<String> bangla = const Value.absent(),
             Value<String> english = const Value.absent(),
-            Value<int> occurrenceCount = const Value.absent(),
-            Value<String> refText = const Value.absent(),
-            Value<String> hookFactBn = const Value.absent(),
+            Value<int?> occurrenceCount = const Value.absent(),
+            Value<String?> refText = const Value.absent(),
+            Value<String?> hookFactBn = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
               Names99Companion(
@@ -5951,9 +6223,9 @@ class $$Names99TableTableManager extends RootTableManager<
             required String transliteration,
             required String bangla,
             required String english,
-            required int occurrenceCount,
-            required String refText,
-            required String hookFactBn,
+            Value<int?> occurrenceCount = const Value.absent(),
+            Value<String?> refText = const Value.absent(),
+            Value<String?> hookFactBn = const Value.absent(),
             Value<String> verificationStatus = const Value.absent(),
           }) =>
               Names99Companion.insert(
@@ -6285,7 +6557,9 @@ typedef $$SurahWordsTableCreateCompanionBuilder = SurahWordsCompanion Function({
   required String arabic,
   required String transliteration,
   required String banglaGloss,
+  Value<String?> root,
   Value<bool> isKnownWord,
+  Value<int?> linkedWordId,
 });
 typedef $$SurahWordsTableUpdateCompanionBuilder = SurahWordsCompanion Function({
   Value<int> id,
@@ -6295,7 +6569,9 @@ typedef $$SurahWordsTableUpdateCompanionBuilder = SurahWordsCompanion Function({
   Value<String> arabic,
   Value<String> transliteration,
   Value<String> banglaGloss,
+  Value<String?> root,
   Value<bool> isKnownWord,
+  Value<int?> linkedWordId,
 });
 
 final class $$SurahWordsTableReferences
@@ -6311,6 +6587,20 @@ final class $$SurahWordsTableReferences
     final manager = $$SurahsTableTableManager($_db, $_db.surahs)
         .filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_surahIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+
+  static $WordsTable _linkedWordIdTable(_$AppDatabase db) =>
+      db.words.createAlias('surah_words__linked_word_id__words__id');
+
+  $$WordsTableProcessedTableManager? get linkedWordId {
+    final $_column = $_itemColumn<int>('linked_word_id');
+    if ($_column == null) return null;
+    final manager = $$WordsTableTableManager($_db, $_db.words)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_linkedWordIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: [item]));
@@ -6345,6 +6635,9 @@ class $$SurahWordsTableFilterComposer
   ColumnFilters<String> get banglaGloss => $composableBuilder(
       column: $table.banglaGloss, builder: (column) => ColumnFilters(column));
 
+  ColumnFilters<String> get root => $composableBuilder(
+      column: $table.root, builder: (column) => ColumnFilters(column));
+
   ColumnFilters<bool> get isKnownWord => $composableBuilder(
       column: $table.isKnownWord, builder: (column) => ColumnFilters(column));
 
@@ -6360,6 +6653,26 @@ class $$SurahWordsTableFilterComposer
             $$SurahsTableFilterComposer(
               $db: $db,
               $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$WordsTableFilterComposer get linkedWordId {
+    final $$WordsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.linkedWordId,
+        referencedTable: $db.words,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$WordsTableFilterComposer(
+              $db: $db,
+              $table: $db.words,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -6398,6 +6711,9 @@ class $$SurahWordsTableOrderingComposer
   ColumnOrderings<String> get banglaGloss => $composableBuilder(
       column: $table.banglaGloss, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get root => $composableBuilder(
+      column: $table.root, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isKnownWord => $composableBuilder(
       column: $table.isKnownWord, builder: (column) => ColumnOrderings(column));
 
@@ -6413,6 +6729,26 @@ class $$SurahWordsTableOrderingComposer
             $$SurahsTableOrderingComposer(
               $db: $db,
               $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+
+  $$WordsTableOrderingComposer get linkedWordId {
+    final $$WordsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.linkedWordId,
+        referencedTable: $db.words,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$WordsTableOrderingComposer(
+              $db: $db,
+              $table: $db.words,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -6449,6 +6785,9 @@ class $$SurahWordsTableAnnotationComposer
   GeneratedColumn<String> get banglaGloss => $composableBuilder(
       column: $table.banglaGloss, builder: (column) => column);
 
+  GeneratedColumn<String> get root =>
+      $composableBuilder(column: $table.root, builder: (column) => column);
+
   GeneratedColumn<bool> get isKnownWord => $composableBuilder(
       column: $table.isKnownWord, builder: (column) => column);
 
@@ -6471,6 +6810,26 @@ class $$SurahWordsTableAnnotationComposer
             ));
     return composer;
   }
+
+  $$WordsTableAnnotationComposer get linkedWordId {
+    final $$WordsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.linkedWordId,
+        referencedTable: $db.words,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$WordsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.words,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
 }
 
 class $$SurahWordsTableTableManager extends RootTableManager<
@@ -6484,7 +6843,7 @@ class $$SurahWordsTableTableManager extends RootTableManager<
     $$SurahWordsTableUpdateCompanionBuilder,
     (SurahWord, $$SurahWordsTableReferences),
     SurahWord,
-    PrefetchHooks Function({bool surahId})> {
+    PrefetchHooks Function({bool surahId, bool linkedWordId})> {
   $$SurahWordsTableTableManager(_$AppDatabase db, $SurahWordsTable table)
       : super(TableManagerState(
           db: db,
@@ -6503,7 +6862,9 @@ class $$SurahWordsTableTableManager extends RootTableManager<
             Value<String> arabic = const Value.absent(),
             Value<String> transliteration = const Value.absent(),
             Value<String> banglaGloss = const Value.absent(),
+            Value<String?> root = const Value.absent(),
             Value<bool> isKnownWord = const Value.absent(),
+            Value<int?> linkedWordId = const Value.absent(),
           }) =>
               SurahWordsCompanion(
             id: id,
@@ -6513,7 +6874,9 @@ class $$SurahWordsTableTableManager extends RootTableManager<
             arabic: arabic,
             transliteration: transliteration,
             banglaGloss: banglaGloss,
+            root: root,
             isKnownWord: isKnownWord,
+            linkedWordId: linkedWordId,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -6523,7 +6886,9 @@ class $$SurahWordsTableTableManager extends RootTableManager<
             required String arabic,
             required String transliteration,
             required String banglaGloss,
+            Value<String?> root = const Value.absent(),
             Value<bool> isKnownWord = const Value.absent(),
+            Value<int?> linkedWordId = const Value.absent(),
           }) =>
               SurahWordsCompanion.insert(
             id: id,
@@ -6533,7 +6898,9 @@ class $$SurahWordsTableTableManager extends RootTableManager<
             arabic: arabic,
             transliteration: transliteration,
             banglaGloss: banglaGloss,
+            root: root,
             isKnownWord: isKnownWord,
+            linkedWordId: linkedWordId,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (
@@ -6541,7 +6908,7 @@ class $$SurahWordsTableTableManager extends RootTableManager<
                     $$SurahWordsTableReferences(db, table, e)
                   ))
               .toList(),
-          prefetchHooksCallback: ({surahId = false}) {
+          prefetchHooksCallback: ({surahId = false, linkedWordId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -6568,6 +6935,16 @@ class $$SurahWordsTableTableManager extends RootTableManager<
                         $$SurahWordsTableReferences._surahIdTable(db).id,
                   ) as T;
                 }
+                if (linkedWordId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.linkedWordId,
+                    referencedTable:
+                        $$SurahWordsTableReferences._linkedWordIdTable(db),
+                    referencedColumn:
+                        $$SurahWordsTableReferences._linkedWordIdTable(db).id,
+                  ) as T;
+                }
 
                 return state;
               },
@@ -6590,7 +6967,7 @@ typedef $$SurahWordsTableProcessedTableManager = ProcessedTableManager<
     $$SurahWordsTableUpdateCompanionBuilder,
     (SurahWord, $$SurahWordsTableReferences),
     SurahWord,
-    PrefetchHooks Function({bool surahId})>;
+    PrefetchHooks Function({bool surahId, bool linkedWordId})>;
 typedef $$ReviewsTableCreateCompanionBuilder = ReviewsCompanion Function({
   required String wordRef,
   required int bucket,
@@ -7517,6 +7894,7 @@ typedef $$RefrainGroupsTableCreateCompanionBuilder = RefrainGroupsCompanion
   required String titleBn,
   required String icon,
   required int sort,
+  Value<String?> notesBn,
 });
 typedef $$RefrainGroupsTableUpdateCompanionBuilder = RefrainGroupsCompanion
     Function({
@@ -7524,6 +7902,7 @@ typedef $$RefrainGroupsTableUpdateCompanionBuilder = RefrainGroupsCompanion
   Value<String> titleBn,
   Value<String> icon,
   Value<int> sort,
+  Value<String?> notesBn,
 });
 
 class $$RefrainGroupsTableFilterComposer
@@ -7546,6 +7925,9 @@ class $$RefrainGroupsTableFilterComposer
 
   ColumnFilters<int> get sort => $composableBuilder(
       column: $table.sort, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get notesBn => $composableBuilder(
+      column: $table.notesBn, builder: (column) => ColumnFilters(column));
 }
 
 class $$RefrainGroupsTableOrderingComposer
@@ -7568,6 +7950,9 @@ class $$RefrainGroupsTableOrderingComposer
 
   ColumnOrderings<int> get sort => $composableBuilder(
       column: $table.sort, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get notesBn => $composableBuilder(
+      column: $table.notesBn, builder: (column) => ColumnOrderings(column));
 }
 
 class $$RefrainGroupsTableAnnotationComposer
@@ -7590,6 +7975,9 @@ class $$RefrainGroupsTableAnnotationComposer
 
   GeneratedColumn<int> get sort =>
       $composableBuilder(column: $table.sort, builder: (column) => column);
+
+  GeneratedColumn<String> get notesBn =>
+      $composableBuilder(column: $table.notesBn, builder: (column) => column);
 }
 
 class $$RefrainGroupsTableTableManager extends RootTableManager<
@@ -7622,24 +8010,28 @@ class $$RefrainGroupsTableTableManager extends RootTableManager<
             Value<String> titleBn = const Value.absent(),
             Value<String> icon = const Value.absent(),
             Value<int> sort = const Value.absent(),
+            Value<String?> notesBn = const Value.absent(),
           }) =>
               RefrainGroupsCompanion(
             id: id,
             titleBn: titleBn,
             icon: icon,
             sort: sort,
+            notesBn: notesBn,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
             required String titleBn,
             required String icon,
             required int sort,
+            Value<String?> notesBn = const Value.absent(),
           }) =>
               RefrainGroupsCompanion.insert(
             id: id,
             titleBn: titleBn,
             icon: icon,
             sort: sort,
+            notesBn: notesBn,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

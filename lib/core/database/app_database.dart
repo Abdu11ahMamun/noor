@@ -17,9 +17,15 @@ class Words extends Table {
   TextColumn get root => text().nullable()();
   TextColumn get wordType => text()();
   IntColumn get occurrenceCount => integer()();
+  // Free-text caveat for words whose source gives a combined/approximate
+  // count (e.g. two grammatical forms summed) — see Phase 2 seed notes.
+  TextColumn get occurrenceNote => text().nullable()();
   IntColumn get dayNumber => integer()();
   IntColumn get orderInDay => integer()();
-  TextColumn get hookFactBn => text()();
+  // Nullable: the source word lists don't attach a per-word curiosity fact
+  // (unlike the hand-authored dev seed this replaces) — only some words
+  // will have one until a dedicated content pass adds the rest.
+  TextColumn get hookFactBn => text().nullable()();
   TextColumn get audioAsset => text().nullable()();
   TextColumn get verificationStatus =>
       text().withDefault(const Constant('unverified'))();
@@ -31,8 +37,12 @@ class ExampleAyahs extends Table {
   IntColumn get wordId => integer().references(Words, #id)();
   IntColumn get surahNo => integer()();
   IntColumn get ayahNo => integer()();
-  TextColumn get arabicText => text()();
-  TextColumn get banglaTranslation => text()();
+  // Nullable: most words only have a sourced reference POINTER
+  // (surah:ayah number) — the full authentic text is only populated where
+  // independently verified (currently: the 5 seeded surahs). Never
+  // fabricate Quran text to fill these in.
+  TextColumn get arabicText => text().nullable()();
+  TextColumn get banglaTranslation => text().nullable()();
 }
 
 @DataClassName('Refrain')
@@ -46,7 +56,9 @@ class Refrains extends Table {
   IntColumn get occurrenceCount => integer()();
   IntColumn get refSurah => integer()();
   IntColumn get refAyah => integer()();
-  TextColumn get teachingNoteBn => text()();
+  // Nullable: the source ties its teaching note to a GROUP, not to each
+  // individual refrain — see RefrainGroups.notesBn for that text.
+  TextColumn get teachingNoteBn => text().nullable()();
   TextColumn get verificationStatus =>
       text().withDefault(const Constant('unverified'))();
 }
@@ -59,9 +71,12 @@ class Names99 extends Table {
   TextColumn get transliteration => text()();
   TextColumn get bangla => text()();
   TextColumn get english => text()();
-  IntColumn get occurrenceCount => integer()();
-  TextColumn get refText => text()();
-  TextColumn get hookFactBn => text()();
+  // Nullable: ~74 of the 99 names have no sourced occurrence count yet
+  // (see asma-ul-husna-notes-and-sourcing.md) — do not default to 0, that
+  // would be indistinguishable from As-Sabur's genuine (disputed) zero.
+  IntColumn get occurrenceCount => integer().nullable()();
+  TextColumn get refText => text().nullable()();
+  TextColumn get hookFactBn => text().nullable()();
   TextColumn get verificationStatus =>
       text().withDefault(const Constant('unverified'))();
 }
@@ -87,7 +102,13 @@ class SurahWords extends Table {
   TextColumn get arabic => text()();
   TextColumn get transliteration => text()();
   TextColumn get banglaGloss => text()();
+  TextColumn get root => text().nullable()();
   BoolColumn get isKnownWord => boolean().withDefault(const Constant(false))();
+  // The vocab-list word this surah word corresponds to, when the source's
+  // "চেনা শব্দ" column names one (the "word bridge" feature). Nullable —
+  // many surah words are new vocabulary, and a few sourced links couldn't
+  // be resolved to a seeded Word row (see seed_surah_words.dart comments).
+  IntColumn get linkedWordId => integer().nullable().references(Words, #id)();
 }
 
 @DataClassName('Review')
@@ -157,6 +178,8 @@ class RefrainGroups extends Table {
   TextColumn get titleBn => text()();
   TextColumn get icon => text()();
   IntColumn get sort => integer()();
+  // The group-level "শেখার নোট" (teaching note) from the source file.
+  TextColumn get notesBn => text().nullable()();
 }
 
 @DriftDatabase(
@@ -182,7 +205,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -197,6 +220,30 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(dailyPuzzleLog);
             await m.createTable(tasbihSessions);
             await m.createTable(refrainGroups);
+          }
+          // v2 → v3: relaxes nullability on several CONTENT tables (words,
+          // example_ayahs, refrains, names99) and adds columns to
+          // refrain_groups/surah_words, to honestly represent source data
+          // that is incomplete for some rows (e.g. most of the 99 names
+          // lack a sourced occurrence count) rather than inventing values.
+          // Per the master spec, content tables are replaced wholesale on
+          // a content-version bump and never hold irreplaceable user data,
+          // so recreating them here is safe — USER tables (reviews,
+          // sessions, settings, badges_earned, daily_puzzle_log,
+          // tasbih_sessions) are untouched.
+          if (from < 3) {
+            await m.deleteTable('words');
+            await m.createTable(words);
+            await m.deleteTable('example_ayahs');
+            await m.createTable(exampleAyahs);
+            await m.deleteTable('refrains');
+            await m.createTable(refrains);
+            await m.deleteTable('refrain_groups');
+            await m.createTable(refrainGroups);
+            await m.deleteTable('names99');
+            await m.createTable(names99);
+            await m.deleteTable('surah_words');
+            await m.createTable(surahWords);
           }
         },
       );
