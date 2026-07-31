@@ -68,19 +68,25 @@ int _estimateMinutes(int newWordCount, int reviewCount) {
   return max(1, (seconds / 60).round());
 }
 
-/// Today's lesson summary — day number is approximated by
-/// [WordsRepository.getCurrentDayNumber] until the real Day Path screen
-/// (TRACKER Sprint 3.4) replaces it.
+/// Today's lesson summary — day number (which 5-word batch to serve) is
+/// approximated by [WordsRepository.getCurrentDayNumber] until the real
+/// Day Path screen (TRACKER Sprint 3.4) replaces it. `isComplete` is a
+/// SEPARATE question — "has the user already done a session today" — and
+/// comes from [SessionsRepository.hasLoggedSessionToday], a real calendar
+/// day check, not from whether the content-day's words are all attempted
+/// (that would only flip once the whole day's batch is done, which can
+/// span multiple calendar days and never reflects "done for today").
 final todayLessonProvider = FutureProvider.autoDispose<TodayLesson>((
   ref,
 ) async {
   final wordsRepo = ref.watch(wordsRepositoryProvider);
   final reviewsRepo = ref.watch(reviewsRepositoryProvider);
+  final sessionsRepo = ref.watch(sessionsRepositoryProvider);
 
   final day = await wordsRepo.getCurrentDayNumber();
   final newWords = await wordsRepo.getWordsForDay(day);
   final reviewCount = await reviewsRepo.getReviewQueueCount();
-  final isComplete = await wordsRepo.isDayComplete(day);
+  final isComplete = await sessionsRepo.hasLoggedSessionToday();
 
   return TodayLesson(
     dayNumber: day,

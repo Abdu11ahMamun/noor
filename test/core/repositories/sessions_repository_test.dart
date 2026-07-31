@@ -69,4 +69,32 @@ void main() {
     await logOn(DateTime(2026, 7, 15, 21));
     expect(await repo.getStreak(now: today), 1);
   });
+
+  group('hasLoggedSessionToday', () {
+    test('no sessions at all → false', () async {
+      expect(await repo.hasLoggedSessionToday(now: today), isFalse);
+    });
+
+    test('a session logged yesterday only → false (not today)', () async {
+      await logOn(DateTime(2026, 7, 14, 9));
+      expect(await repo.hasLoggedSessionToday(now: today), isFalse);
+    });
+
+    test('a session logged today, any time of day → true', () async {
+      await logOn(DateTime(2026, 7, 15, 0, 1)); // just after midnight
+      expect(await repo.hasLoggedSessionToday(now: today), isTrue);
+    });
+
+    test('a late-night session logged today → still true near midnight',
+        () async {
+      await logOn(DateTime(2026, 7, 15, 23, 59));
+      expect(await repo.hasLoggedSessionToday(now: today), isTrue);
+    });
+
+    test('yesterday and tomorrow logged, but not today → false', () async {
+      await logOn(DateTime(2026, 7, 14, 9));
+      await logOn(DateTime(2026, 7, 16, 9));
+      expect(await repo.hasLoggedSessionToday(now: today), isFalse);
+    });
+  });
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart';
+import '../../core/repositories/sessions_repository.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -28,6 +29,10 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   int _stage = 1;
   bool _stage4Ready = false;
   bool _completed = false;
+
+  // Captured on first build for the session's secondsSpent — see
+  // _onConfidence, where the session row is logged exactly once.
+  final DateTime _sessionStartedAt = DateTime.now();
 
   void _goToStage(int stage) {
     setState(() {
@@ -60,6 +65,24 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     if (!mounted) return;
 
     if (_wordIndex + 1 >= wordCount) {
+      // Fires exactly once: this branch is only reached on the final
+      // word's confidence tap, and _completed then gates the UI over to
+      // _buildCompletion(), which has no path back into _onConfidence.
+      //
+      // reviewsDone/quizCorrect/quizTotal are hardcoded to 0 — the quiz
+      // screen isn't wired into this flow yet (TRACKER Sprint 1.3), so
+      // this session row only reflects the flashcard portion for now.
+      await ref.read(sessionsRepositoryProvider).logSession(
+            date: DateTime.now(),
+            newLearned: wordCount,
+            reviewsDone: 0,
+            quizCorrect: 0,
+            quizTotal: 0,
+            secondsSpent: DateTime.now()
+                .difference(_sessionStartedAt)
+                .inSeconds,
+          );
+      if (!mounted) return;
       setState(() => _completed = true);
     } else {
       setState(() {

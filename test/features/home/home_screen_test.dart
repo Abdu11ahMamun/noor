@@ -172,17 +172,91 @@ void main() {
       expect(find.byType(FlashcardScreen), findsOneWidget);
     });
 
-    testWidgets('day 1 fully reviewed → shows the done state, no button',
-        (tester) async {
-      // The shared setUp's `db` seeds day 1 with 2 words and reviews both
-      // — day 1 is the only seeded day, so it's also the last valid one
-      // (getCurrentDayNumber's clamp-to-last-day edge case).
-      await pumpHome(tester);
+    testWidgets(
+        'a session logged today → shows the done state, no button — '
+        'even with day 1 words still unattempted', (tester) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          WordsCompanion.insert(
+            arabic: 'ا',
+            transliteration: 'w1',
+            banglaMeaning: 'অর্থ১',
+            englishMeaning: 'w1',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 10,
+            dayNumber: 1,
+            orderInDay: 1,
+          ),
+        ]);
+      });
+      // Done-for-today is a calendar-day session log, not content
+      // completion — deliberately no reviews recorded for the word above.
+      await SessionsRepository(freshDb).logSession(
+        date: DateTime.now(),
+        newLearned: 1,
+        reviewsDone: 0,
+        quizCorrect: 0,
+        quizTotal: 0,
+        secondsSpent: 90,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(freshDb)],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text(S.todayLessonDone), findsOneWidget);
       expect(find.text(S.startCta), findsNothing);
       expect(find.byType(ElevatedButton), findsNothing);
+    });
+
+    testWidgets('no session row at all → shows the button, not done',
+        (tester) async {
+      // Deliberately NOT using the shared `db`/pumpHome — its setUp logs
+      // a session for today (for the streak tests above), which would
+      // itself trigger the done state and defeat the point of this case.
+      // Confirms the gap this chunk flags in TRACKER.md: with nothing
+      // ever calling logSession() in the real app yet, the done state
+      // literally cannot trigger until the flashcard-completion screen
+      // (Sprint 1.2) starts logging sessions.
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          WordsCompanion.insert(
+            arabic: 'ا',
+            transliteration: 'w1',
+            banglaMeaning: 'অর্থ১',
+            englishMeaning: 'w1',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 10,
+            dayNumber: 1,
+            orderInDay: 1,
+          ),
+        ]);
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(freshDb)],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.startCta), findsOneWidget);
+      expect(find.text(S.todayLessonDone), findsNothing);
     });
   });
 }

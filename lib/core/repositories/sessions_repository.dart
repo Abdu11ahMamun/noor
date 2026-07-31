@@ -42,6 +42,17 @@ class SessionsRepository {
     final rows = await _db.select(_db.sessions).get();
     return streakStatus(rows.map((s) => s.date), now ?? DateTime.now());
   }
+
+  /// True if any session was logged on the same calendar day as [now] —
+  /// "is today's lesson already done," as distinct from
+  /// [WordsRepository.getCurrentDayNumber]/`isDayComplete`, which answer
+  /// "which 5-word batch is next" and can legitimately stay on the same
+  /// content-day across multiple calendar days.
+  Future<bool> hasLoggedSessionToday({DateTime? now}) async {
+    final today = dateOnly(now ?? DateTime.now());
+    final rows = await _db.select(_db.sessions).get();
+    return rows.any((s) => dateOnly(s.date) == today);
+  }
 }
 
 final sessionsRepositoryProvider = Provider<SessionsRepository>(

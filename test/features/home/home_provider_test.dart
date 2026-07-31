@@ -142,27 +142,46 @@ void main() {
       expect(lesson.estimatedMinutes, 4);
     });
 
-    test('complete: every seeded day fully attempted → done state',
+    test(
+        'complete: a session logged today → done state, even mid-'
+        'curriculum (content-day is separate from calendar-day-done)',
         () async {
-      await seedDay(1, 2);
-      await seedDay(2, 1);
-      final reviewsRepo = ReviewsRepository(db);
-      final wordsRepo = WordsRepository(db);
+      await seedDay(1, 3);
+      final sessionsRepo = SessionsRepository(db);
 
-      for (final word in await wordsRepo.getAllWords()) {
-        await reviewsRepo.recordInitialLearning(
-          'w:${word.id}',
-          InitialConfidence.easy,
-          now: DateTime.now(),
-        );
-      }
+      // No words attempted at all — day 1 is nowhere near content-complete
+      // — yet a session was logged today, which is what "done for today"
+      // actually means.
+      await sessionsRepo.logSession(
+        date: DateTime.now(),
+        newLearned: 5,
+        reviewsDone: 0,
+        quizCorrect: 4,
+        quizTotal: 5,
+        secondsSpent: 600,
+      );
 
       final lesson = await container.read(todayLessonProvider.future);
 
-      // getCurrentDayNumber stays clamped at the last seeded day (2), per
-      // its documented edge case — it never points past seeded content.
-      expect(lesson.dayNumber, 2);
+      expect(lesson.dayNumber, 1);
       expect(lesson.isComplete, isTrue);
+    });
+
+    test('no session logged today → not complete, even if reviews exist',
+        () async {
+      await seedDay(1, 2);
+      final reviewsRepo = ReviewsRepository(db);
+      final day1Words = await WordsRepository(db).getWordsForDay(1);
+      // Reviews recorded, but no session ROW logged — isComplete must
+      // still be false; content-attempt history alone doesn't count.
+      await reviewsRepo.recordInitialLearning(
+        'w:${day1Words.first.id}',
+        InitialConfidence.easy,
+        now: DateTime.now(),
+      );
+
+      final lesson = await container.read(todayLessonProvider.future);
+      expect(lesson.isComplete, isFalse);
     });
 
     test('minimum estimate is 1 minute even for a tiny lesson', () async {
