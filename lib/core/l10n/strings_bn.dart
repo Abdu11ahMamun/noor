@@ -25,8 +25,9 @@ class S {
   static const coveragePrefix = 'কুরআনের';
   static const coverageSuffix = 'বার-আসা শব্দ এখন আপনার চেনা';
   static const todayLesson = 'আজকের পাঠ';
-  static const newWords = 'নতুন শব্দ';
-  static const reviews = 'রিভিউ';
+  static const dayOrdinalSuffix = 'তম দিন';
+  static const newWords = 'টি নতুন শব্দ';
+  static const reviews = 'টি রিভিউ';
   static const approxMinutes = 'আনুমানিক';
   static const minutes = 'মিনিট';
   static const startCta = 'শুরু করি →';

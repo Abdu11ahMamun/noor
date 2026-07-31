@@ -97,4 +97,82 @@ void main() {
     expect(summary.learnedOccurrences, 0);
     expect(summary.coveragePercent, 0);
   });
+
+  group('todayLessonProvider', () {
+    Future<void> seedDay(int day, int count) async {
+      await db.batch((b) {
+        b.insertAll(db.words, [
+          for (var i = 1; i <= count; i++)
+            WordsCompanion.insert(
+              arabic: 'ا$day$i',
+              transliteration: 'd${day}w$i',
+              banglaMeaning: 'অর্থ',
+              englishMeaning: 'meaning',
+              wordType: 'বিশেষ্য',
+              occurrenceCount: 10,
+              dayNumber: day,
+              orderInDay: i,
+            ),
+        ]);
+      });
+    }
+
+    test('incomplete: reports new/review counts and estimate, not done',
+        () async {
+      await seedDay(1, 3);
+      final reviewsRepo = ReviewsRepository(db);
+      final day1Words = await WordsRepository(db).getWordsForDay(1);
+
+      // One of the 3 day-1 words was already attempted, and is due again
+      // (nextDueAt in the past) — day 1 stays incomplete (2 of 3 have no
+      // review row at all) but contributes to the review queue.
+      await reviewsRepo.recordInitialLearning(
+        'w:${day1Words.first.id}',
+        InitialConfidence.hard,
+        now: DateTime.now().subtract(const Duration(hours: 1)),
+      );
+
+      final lesson = await container.read(todayLessonProvider.future);
+
+      expect(lesson.dayNumber, 1);
+      expect(lesson.newWordCount, 3);
+      expect(lesson.reviewCount, 1);
+      expect(lesson.isComplete, isFalse);
+      // round((3*75 + 1*20) / 60) = round(245/60) = 4.
+      expect(lesson.estimatedMinutes, 4);
+    });
+
+    test('complete: every seeded day fully attempted → done state',
+        () async {
+      await seedDay(1, 2);
+      await seedDay(2, 1);
+      final reviewsRepo = ReviewsRepository(db);
+      final wordsRepo = WordsRepository(db);
+
+      for (final word in await wordsRepo.getAllWords()) {
+        await reviewsRepo.recordInitialLearning(
+          'w:${word.id}',
+          InitialConfidence.easy,
+          now: DateTime.now(),
+        );
+      }
+
+      final lesson = await container.read(todayLessonProvider.future);
+
+      // getCurrentDayNumber stays clamped at the last seeded day (2), per
+      // its documented edge case — it never points past seeded content.
+      expect(lesson.dayNumber, 2);
+      expect(lesson.isComplete, isTrue);
+    });
+
+    test('minimum estimate is 1 minute even for a tiny lesson', () async {
+      await seedDay(1, 0);
+      // seedDay(1, 0) inserts nothing, so getWordsForDay(1) is empty and
+      // getCurrentDayNumber falls back to 1 via the empty-table path.
+      final lesson = await container.read(todayLessonProvider.future);
+      expect(lesson.newWordCount, 0);
+      expect(lesson.reviewCount, 0);
+      expect(lesson.estimatedMinutes, 1);
+    });
+  });
 }

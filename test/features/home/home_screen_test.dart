@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
+import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
 import 'package:noor/core/repositories/sessions_repository.dart';
+import 'package:noor/core/router/app_router.dart';
 import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/features/flashcard/flashcard_screen.dart';
 import 'package:noor/features/home/home_screen.dart';
 
 void main() {
@@ -125,5 +128,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ধারাবাহিকতা: ২ দিন'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group("Today's Lesson card", () {
+    testWidgets(
+        'day 1 unattempted → shows the শুরু করি button, which navigates '
+        'to FlashcardScreen', (tester) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          WordsCompanion.insert(
+            arabic: 'ا',
+            transliteration: 'w1',
+            banglaMeaning: 'অর্থ১',
+            englishMeaning: 'w1',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 10,
+            dayNumber: 1,
+            orderInDay: 1,
+          ),
+        ]);
+      });
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(freshDb)],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            onGenerateRoute: AppRouter.onGenerateRoute,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.startCta), findsOneWidget);
+      expect(find.text(S.todayLessonDone), findsNothing);
+
+      await tester.tap(find.text(S.startCta));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FlashcardScreen), findsOneWidget);
+    });
+
+    testWidgets('day 1 fully reviewed → shows the done state, no button',
+        (tester) async {
+      // The shared setUp's `db` seeds day 1 with 2 words and reviews both
+      // — day 1 is the only seeded day, so it's also the last valid one
+      // (getCurrentDayNumber's clamp-to-last-day edge case).
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.todayLessonDone), findsOneWidget);
+      expect(find.text(S.startCta), findsNothing);
+      expect(find.byType(ElevatedButton), findsNothing);
+    });
   });
 }

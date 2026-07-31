@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
@@ -36,19 +37,35 @@ class HomeScreen extends ConsumerWidget {
     learnedOccurrences: 0,
   );
 
+  static const _zeroLesson = TodayLesson(
+    dayNumber: 1,
+    newWordCount: 0,
+    reviewCount: 0,
+    estimatedMinutes: 1,
+    isComplete: false,
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
     final summaryAsync = ref.watch(homeSummaryProvider);
+    final lessonAsync = ref.watch(todayLessonProvider);
 
     // Design spec: loading (and error) states show the card with 0/0
     // values rather than a spinner, so the layout never jumps once real
     // data arrives — the progress bar's own animation then carries the
-    // 0→coverage% motion.
+    // 0→coverage% motion. The same avoid-a-jump principle is applied to
+    // the Today's Lesson card below, which the spec doesn't call out
+    // explicitly but doesn't contradict either.
     final summary = summaryAsync.when(
       data: (value) => value,
       loading: () => _zeroSummary,
       error: (error, stackTrace) => _zeroSummary,
+    );
+    final lesson = lessonAsync.when(
+      data: (value) => value,
+      loading: () => _zeroLesson,
+      error: (error, stackTrace) => _zeroLesson,
     );
 
     return Scaffold(
@@ -62,8 +79,9 @@ class HomeScreen extends ConsumerWidget {
               _GreetingRow(palette: palette),
               const SizedBox(height: 16),
               _StreakCoverageCard(palette: palette, summary: summary),
+              const SizedBox(height: 12),
+              _TodayLessonCard(palette: palette, lesson: lesson),
 
-              // H2 (Today's Lesson card) goes here — future chunk.
               // H3 (garden preview strip + Daily Ayah Spark) goes here —
               // future chunk.
             ],
@@ -154,6 +172,69 @@ class _StreakCoverageCard extends StatelessWidget {
             '${S.coverageSuffix}',
             style: AppTextStyles.bnCaption.colored(palette.caption),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayLessonCard extends StatelessWidget {
+  const _TodayLessonCard({required this.palette, required this.lesson});
+
+  final _Palette palette;
+  final TodayLesson lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.cardBorder, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${S.todayLesson} · ${toBn(lesson.dayNumber)}${S.dayOrdinalSuffix}',
+            style: AppTextStyles.bnSubheading.colored(palette.greetingText),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${toBn(lesson.newWordCount)}${S.newWords} + '
+            '${toBn(lesson.reviewCount)}${S.reviews} · '
+            '${S.approxMinutes} ${toBn(lesson.estimatedMinutes)} ${S.minutes}',
+            style: AppTextStyles.bnCaption.colored(palette.caption),
+          ),
+          const SizedBox(height: 16),
+          if (lesson.isComplete)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: AppColors.sage.withValues(alpha: 0.12),
+                border: Border.all(color: AppColors.sage),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Center(
+                child: Text(
+                  S.todayLessonDone,
+                  style: AppTextStyles.bnBody
+                      .colored(AppColors.sage)
+                      .weighted(FontWeight.w600),
+                ),
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.flashcard),
+                child: Text(S.startCta),
+              ),
+            ),
         ],
       ),
     );

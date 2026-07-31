@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/repositories/reviews_repository.dart';
@@ -41,5 +43,50 @@ final homeSummaryProvider = FutureProvider.autoDispose<HomeSummary>((
     streakDays: streakDays,
     coveragePercent: coveragePercent,
     learnedOccurrences: learnedOccurrences,
+  );
+});
+
+class TodayLesson {
+  const TodayLesson({
+    required this.dayNumber,
+    required this.newWordCount,
+    required this.reviewCount,
+    required this.estimatedMinutes,
+    required this.isComplete,
+  });
+
+  final int dayNumber;
+  final int newWordCount;
+  final int reviewCount;
+  final int estimatedMinutes;
+  final bool isComplete;
+}
+
+/// New words take ~75s each, reviews ~20s each (master spec §4.1).
+int _estimateMinutes(int newWordCount, int reviewCount) {
+  final seconds = newWordCount * 75 + reviewCount * 20;
+  return max(1, (seconds / 60).round());
+}
+
+/// Today's lesson summary — day number is approximated by
+/// [WordsRepository.getCurrentDayNumber] until the real Day Path screen
+/// (TRACKER Sprint 3.4) replaces it.
+final todayLessonProvider = FutureProvider.autoDispose<TodayLesson>((
+  ref,
+) async {
+  final wordsRepo = ref.watch(wordsRepositoryProvider);
+  final reviewsRepo = ref.watch(reviewsRepositoryProvider);
+
+  final day = await wordsRepo.getCurrentDayNumber();
+  final newWords = await wordsRepo.getWordsForDay(day);
+  final reviewCount = await reviewsRepo.getReviewQueueCount();
+  final isComplete = await wordsRepo.isDayComplete(day);
+
+  return TodayLesson(
+    dayNumber: day,
+    newWordCount: newWords.length,
+    reviewCount: reviewCount,
+    estimatedMinutes: _estimateMinutes(newWords.length, reviewCount),
+    isComplete: isComplete,
   );
 });
