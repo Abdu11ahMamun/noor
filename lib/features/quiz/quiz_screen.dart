@@ -10,13 +10,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/sessions_repository.dart';
+import '../../core/router/app_router.dart';
 import '../../core/utils/bn_digits.dart';
 import 'quiz_provider.dart';
 
-class QuizScreen extends ConsumerWidget {
-  const QuizScreen({super.key, required this.quizWords});
+/// Route-argument bundle for [AppRoutes.quiz] (see app_router.dart).
+///
+/// `newLearned` isn't carried here — it's always `quizWords.length`, since
+/// a quiz session is defined as running over exactly the words flashcard
+/// just taught (see quiz_provider.dart's own doc comment), so threading a
+/// second, always-equal count would just be redundant state to keep in
+/// sync. `flashcardElapsedSeconds` genuinely can't be derived here, so it
+/// is threaded through explicitly for the eventual logSession() call.
+class QuizScreenArgs {
+  const QuizScreenArgs({
+    required this.quizWords,
+    required this.flashcardElapsedSeconds,
+  });
 
   final List<Word> quizWords;
+  final int flashcardElapsedSeconds;
+}
+
+class QuizScreen extends ConsumerWidget {
+  const QuizScreen({
+    super.key,
+    required this.quizWords,
+    required this.flashcardElapsedSeconds,
+  });
+
+  final List<Word> quizWords;
+
+  /// Elapsed seconds from the flashcard portion of this session — see
+  /// TRACKER Sprint 1.3 for why this is folded into the session's
+  /// `secondsSpent` rather than also measuring quiz time separately.
+  final int flashcardElapsedSeconds;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +60,11 @@ class QuizScreen extends ConsumerWidget {
             return const Center(child: CircularProgressIndicator());
           }
           if (state.finished) {
-            return _Finished(state: state);
+            return _Finished(
+              state: state,
+              newLearned: quizWords.length,
+              flashcardElapsedSeconds: flashcardElapsedSeconds,
+            );
           }
           return _Question(state: state, notifier: notifier);
         },
@@ -126,10 +159,48 @@ class _Question extends StatelessWidget {
   }
 }
 
-class _Finished extends StatelessWidget {
-  const _Finished({required this.state});
+class _Finished extends ConsumerStatefulWidget {
+  const _Finished({
+    required this.state,
+    required this.newLearned,
+    required this.flashcardElapsedSeconds,
+  });
 
   final QuizState state;
+  final int newLearned;
+  final int flashcardElapsedSeconds;
+
+  @override
+  ConsumerState<_Finished> createState() => _FinishedState();
+}
+
+class _FinishedState extends ConsumerState<_Finished> {
+  // Same single-fire idiom as flashcard_screen.dart's _completed guard: a
+  // boolean checked-then-set before the irreversible action, so a rapid
+  // double-tap can't log two session rows. Also disables the button once
+  // set, which flashcard's own version doesn't need (its trigger isn't a
+  // button tap that could be double-tapped the same way).
+  bool _finishing = false;
+
+  Future<void> _finishSession() async {
+    if (_finishing) return;
+    setState(() => _finishing = true);
+
+    // reviewsDone/quizCorrect/quizTotal come straight from the provider's
+    // own tracked state — not recomputed here. secondsSpent folds in only
+    // the flashcard portion (see TRACKER Sprint 1.3 note on why quiz's own
+    // elapsed time isn't separately measured yet).
+    await ref.read(sessionsRepositoryProvider).logSession(
+          date: DateTime.now(),
+          newLearned: widget.newLearned,
+          reviewsDone: widget.state.totalAnswered,
+          quizCorrect: widget.state.correctCount,
+          quizTotal: widget.state.questions.length,
+          secondsSpent: widget.flashcardElapsedSeconds,
+        );
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +211,13 @@ class _Finished extends StatelessWidget {
         children: [
           Text(S.quizDone),
           const SizedBox(height: 8),
-          Text('${toBn(state.correctCount)}${S.wordsStrengthened}'),
+          Text('${toBn(widget.state.correctCount)}${S.wordsStrengthened}'),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            key: const ValueKey('quiz_finish'),
+            onPressed: _finishing ? null : _finishSession,
+            child: Text(S.goHome),
+          ),
         ],
       ),
     );

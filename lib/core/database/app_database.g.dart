@@ -4980,6 +4980,269 @@ class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
   }
 }
 
+class $AyahTranslationsTable extends AyahTranslations
+    with TableInfo<$AyahTranslationsTable, AyahTranslation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AyahTranslationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _surahIdMeta =
+      const VerificationMeta('surahId');
+  @override
+  late final GeneratedColumn<int> surahId = GeneratedColumn<int>(
+      'surah_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('REFERENCES surahs (id)'));
+  static const VerificationMeta _ayahNoMeta = const VerificationMeta('ayahNo');
+  @override
+  late final GeneratedColumn<int> ayahNo = GeneratedColumn<int>(
+      'ayah_no', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _banglaTextMeta =
+      const VerificationMeta('banglaText');
+  @override
+  late final GeneratedColumn<String> banglaText = GeneratedColumn<String>(
+      'bangla_text', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, surahId, ayahNo, banglaText];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ayah_translations';
+  @override
+  VerificationContext validateIntegrity(Insertable<AyahTranslation> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('surah_id')) {
+      context.handle(_surahIdMeta,
+          surahId.isAcceptableOrUnknown(data['surah_id']!, _surahIdMeta));
+    } else if (isInserting) {
+      context.missing(_surahIdMeta);
+    }
+    if (data.containsKey('ayah_no')) {
+      context.handle(_ayahNoMeta,
+          ayahNo.isAcceptableOrUnknown(data['ayah_no']!, _ayahNoMeta));
+    } else if (isInserting) {
+      context.missing(_ayahNoMeta);
+    }
+    if (data.containsKey('bangla_text')) {
+      context.handle(
+          _banglaTextMeta,
+          banglaText.isAcceptableOrUnknown(
+              data['bangla_text']!, _banglaTextMeta));
+    } else if (isInserting) {
+      context.missing(_banglaTextMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AyahTranslation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AyahTranslation(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      surahId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}surah_id'])!,
+      ayahNo: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}ayah_no'])!,
+      banglaText: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}bangla_text'])!,
+    );
+  }
+
+  @override
+  $AyahTranslationsTable createAlias(String alias) {
+    return $AyahTranslationsTable(attachedDatabase, alias);
+  }
+}
+
+class AyahTranslation extends DataClass implements Insertable<AyahTranslation> {
+  final int id;
+  final int surahId;
+  final int ayahNo;
+  final String banglaText;
+  const AyahTranslation(
+      {required this.id,
+      required this.surahId,
+      required this.ayahNo,
+      required this.banglaText});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['surah_id'] = Variable<int>(surahId);
+    map['ayah_no'] = Variable<int>(ayahNo);
+    map['bangla_text'] = Variable<String>(banglaText);
+    return map;
+  }
+
+  AyahTranslationsCompanion toCompanion(bool nullToAbsent) {
+    return AyahTranslationsCompanion(
+      id: Value(id),
+      surahId: Value(surahId),
+      ayahNo: Value(ayahNo),
+      banglaText: Value(banglaText),
+    );
+  }
+
+  factory AyahTranslation.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AyahTranslation(
+      id: serializer.fromJson<int>(json['id']),
+      surahId: serializer.fromJson<int>(json['surahId']),
+      ayahNo: serializer.fromJson<int>(json['ayahNo']),
+      banglaText: serializer.fromJson<String>(json['banglaText']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'surahId': serializer.toJson<int>(surahId),
+      'ayahNo': serializer.toJson<int>(ayahNo),
+      'banglaText': serializer.toJson<String>(banglaText),
+    };
+  }
+
+  AyahTranslation copyWith(
+          {int? id, int? surahId, int? ayahNo, String? banglaText}) =>
+      AyahTranslation(
+        id: id ?? this.id,
+        surahId: surahId ?? this.surahId,
+        ayahNo: ayahNo ?? this.ayahNo,
+        banglaText: banglaText ?? this.banglaText,
+      );
+  AyahTranslation copyWithCompanion(AyahTranslationsCompanion data) {
+    return AyahTranslation(
+      id: data.id.present ? data.id.value : this.id,
+      surahId: data.surahId.present ? data.surahId.value : this.surahId,
+      ayahNo: data.ayahNo.present ? data.ayahNo.value : this.ayahNo,
+      banglaText:
+          data.banglaText.present ? data.banglaText.value : this.banglaText,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AyahTranslation(')
+          ..write('id: $id, ')
+          ..write('surahId: $surahId, ')
+          ..write('ayahNo: $ayahNo, ')
+          ..write('banglaText: $banglaText')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, surahId, ayahNo, banglaText);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AyahTranslation &&
+          other.id == this.id &&
+          other.surahId == this.surahId &&
+          other.ayahNo == this.ayahNo &&
+          other.banglaText == this.banglaText);
+}
+
+class AyahTranslationsCompanion extends UpdateCompanion<AyahTranslation> {
+  final Value<int> id;
+  final Value<int> surahId;
+  final Value<int> ayahNo;
+  final Value<String> banglaText;
+  const AyahTranslationsCompanion({
+    this.id = const Value.absent(),
+    this.surahId = const Value.absent(),
+    this.ayahNo = const Value.absent(),
+    this.banglaText = const Value.absent(),
+  });
+  AyahTranslationsCompanion.insert({
+    this.id = const Value.absent(),
+    required int surahId,
+    required int ayahNo,
+    required String banglaText,
+  })  : surahId = Value(surahId),
+        ayahNo = Value(ayahNo),
+        banglaText = Value(banglaText);
+  static Insertable<AyahTranslation> custom({
+    Expression<int>? id,
+    Expression<int>? surahId,
+    Expression<int>? ayahNo,
+    Expression<String>? banglaText,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (surahId != null) 'surah_id': surahId,
+      if (ayahNo != null) 'ayah_no': ayahNo,
+      if (banglaText != null) 'bangla_text': banglaText,
+    });
+  }
+
+  AyahTranslationsCompanion copyWith(
+      {Value<int>? id,
+      Value<int>? surahId,
+      Value<int>? ayahNo,
+      Value<String>? banglaText}) {
+    return AyahTranslationsCompanion(
+      id: id ?? this.id,
+      surahId: surahId ?? this.surahId,
+      ayahNo: ayahNo ?? this.ayahNo,
+      banglaText: banglaText ?? this.banglaText,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (surahId.present) {
+      map['surah_id'] = Variable<int>(surahId.value);
+    }
+    if (ayahNo.present) {
+      map['ayah_no'] = Variable<int>(ayahNo.value);
+    }
+    if (banglaText.present) {
+      map['bangla_text'] = Variable<String>(banglaText.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AyahTranslationsCompanion(')
+          ..write('id: $id, ')
+          ..write('surahId: $surahId, ')
+          ..write('ayahNo: $ayahNo, ')
+          ..write('banglaText: $banglaText')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4996,6 +5259,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DailyPuzzleLogTable dailyPuzzleLog = $DailyPuzzleLogTable(this);
   late final $TasbihSessionsTable tasbihSessions = $TasbihSessionsTable(this);
   late final $RefrainGroupsTable refrainGroups = $RefrainGroupsTable(this);
+  late final $AyahTranslationsTable ayahTranslations =
+      $AyahTranslationsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5013,7 +5278,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         badgesEarned,
         dailyPuzzleLog,
         tasbihSessions,
-        refrainGroups
+        refrainGroups,
+        ayahTranslations
       ];
 }
 
@@ -6297,6 +6563,22 @@ final class $$SurahsTableReferences
     return ProcessedTableManager(
         manager.$state.copyWith(prefetchedData: cache));
   }
+
+  static MultiTypedResultKey<$AyahTranslationsTable, List<AyahTranslation>>
+      _ayahTranslationsRefsTable(_$AppDatabase db) =>
+          MultiTypedResultKey.fromTable(db.ayahTranslations,
+              aliasName: 'surahs__id__ayah_translations__surah_id');
+
+  $$AyahTranslationsTableProcessedTableManager get ayahTranslationsRefs {
+    final manager =
+        $$AyahTranslationsTableTableManager($_db, $_db.ayahTranslations)
+            .filter((f) => f.surahId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache =
+        $_typedResult.readTableOrNull(_ayahTranslationsRefsTable($_db));
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: cache));
+  }
 }
 
 class $$SurahsTableFilterComposer
@@ -6345,6 +6627,27 @@ class $$SurahsTableFilterComposer
             $$SurahWordsTableFilterComposer(
               $db: $db,
               $table: $db.surahWords,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
+
+  Expression<bool> ayahTranslationsRefs(
+      Expression<bool> Function($$AyahTranslationsTableFilterComposer f) f) {
+    final $$AyahTranslationsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.ayahTranslations,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AyahTranslationsTableFilterComposer(
+              $db: $db,
+              $table: $db.ayahTranslations,
               $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
               joinBuilder: joinBuilder,
               $removeJoinBuilderFromRootComposer:
@@ -6443,6 +6746,27 @@ class $$SurahsTableAnnotationComposer
             ));
     return f(composer);
   }
+
+  Expression<T> ayahTranslationsRefs<T extends Object>(
+      Expression<T> Function($$AyahTranslationsTableAnnotationComposer a) f) {
+    final $$AyahTranslationsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.id,
+        referencedTable: $db.ayahTranslations,
+        getReferencedColumn: (t) => t.surahId,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$AyahTranslationsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.ayahTranslations,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return f(composer);
+  }
 }
 
 class $$SurahsTableTableManager extends RootTableManager<
@@ -6456,7 +6780,7 @@ class $$SurahsTableTableManager extends RootTableManager<
     $$SurahsTableUpdateCompanionBuilder,
     (Surah, $$SurahsTableReferences),
     Surah,
-    PrefetchHooks Function({bool surahWordsRefs})> {
+    PrefetchHooks Function({bool surahWordsRefs, bool ayahTranslationsRefs})> {
   $$SurahsTableTableManager(_$AppDatabase db, $SurahsTable table)
       : super(TableManagerState(
           db: db,
@@ -6511,10 +6835,14 @@ class $$SurahsTableTableManager extends RootTableManager<
               .map((e) =>
                   (e.readTable(table), $$SurahsTableReferences(db, table, e)))
               .toList(),
-          prefetchHooksCallback: ({surahWordsRefs = false}) {
+          prefetchHooksCallback: (
+              {surahWordsRefs = false, ayahTranslationsRefs = false}) {
             return PrefetchHooks(
               db: db,
-              explicitlyWatchedTables: [if (surahWordsRefs) db.surahWords],
+              explicitlyWatchedTables: [
+                if (surahWordsRefs) db.surahWords,
+                if (ayahTranslationsRefs) db.ayahTranslations
+              ],
               addJoins: null,
               getPrefetchedDataCallback: (items) async {
                 return [
@@ -6526,6 +6854,19 @@ class $$SurahsTableTableManager extends RootTableManager<
                         managerFromTypedResult: (p0) =>
                             $$SurahsTableReferences(db, table, p0)
                                 .surahWordsRefs,
+                        referencedItemsForCurrentItem: (item,
+                                referencedItems) =>
+                            referencedItems.where((e) => e.surahId == item.id),
+                        typedResults: items),
+                  if (ayahTranslationsRefs)
+                    await $_getPrefetchedData<Surah, $SurahsTable,
+                            AyahTranslation>(
+                        currentTable: table,
+                        referencedTable: $$SurahsTableReferences
+                            ._ayahTranslationsRefsTable(db),
+                        managerFromTypedResult: (p0) =>
+                            $$SurahsTableReferences(db, table, p0)
+                                .ayahTranslationsRefs,
                         referencedItemsForCurrentItem: (item,
                                 referencedItems) =>
                             referencedItems.where((e) => e.surahId == item.id),
@@ -6548,7 +6889,7 @@ typedef $$SurahsTableProcessedTableManager = ProcessedTableManager<
     $$SurahsTableUpdateCompanionBuilder,
     (Surah, $$SurahsTableReferences),
     Surah,
-    PrefetchHooks Function({bool surahWordsRefs})>;
+    PrefetchHooks Function({bool surahWordsRefs, bool ayahTranslationsRefs})>;
 typedef $$SurahWordsTableCreateCompanionBuilder = SurahWordsCompanion Function({
   Value<int> id,
   required int surahId,
@@ -8055,6 +8396,261 @@ typedef $$RefrainGroupsTableProcessedTableManager = ProcessedTableManager<
     ),
     RefrainGroup,
     PrefetchHooks Function()>;
+typedef $$AyahTranslationsTableCreateCompanionBuilder
+    = AyahTranslationsCompanion Function({
+  Value<int> id,
+  required int surahId,
+  required int ayahNo,
+  required String banglaText,
+});
+typedef $$AyahTranslationsTableUpdateCompanionBuilder
+    = AyahTranslationsCompanion Function({
+  Value<int> id,
+  Value<int> surahId,
+  Value<int> ayahNo,
+  Value<String> banglaText,
+});
+
+final class $$AyahTranslationsTableReferences extends BaseReferences<
+    _$AppDatabase, $AyahTranslationsTable, AyahTranslation> {
+  $$AyahTranslationsTableReferences(
+      super.$_db, super.$_table, super.$_typedResult);
+
+  static $SurahsTable _surahIdTable(_$AppDatabase db) =>
+      db.surahs.createAlias('ayah_translations__surah_id__surahs__id');
+
+  $$SurahsTableProcessedTableManager get surahId {
+    final $_column = $_itemColumn<int>('surah_id')!;
+
+    final manager = $$SurahsTableTableManager($_db, $_db.surahs)
+        .filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_surahIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+        manager.$state.copyWith(prefetchedData: [item]));
+  }
+}
+
+class $$AyahTranslationsTableFilterComposer
+    extends Composer<_$AppDatabase, $AyahTranslationsTable> {
+  $$AyahTranslationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get ayahNo => $composableBuilder(
+      column: $table.ayahNo, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get banglaText => $composableBuilder(
+      column: $table.banglaText, builder: (column) => ColumnFilters(column));
+
+  $$SurahsTableFilterComposer get surahId {
+    final $$SurahsTableFilterComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableFilterComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AyahTranslationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $AyahTranslationsTable> {
+  $$AyahTranslationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get ayahNo => $composableBuilder(
+      column: $table.ayahNo, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get banglaText => $composableBuilder(
+      column: $table.banglaText, builder: (column) => ColumnOrderings(column));
+
+  $$SurahsTableOrderingComposer get surahId {
+    final $$SurahsTableOrderingComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableOrderingComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AyahTranslationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AyahTranslationsTable> {
+  $$AyahTranslationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get ayahNo =>
+      $composableBuilder(column: $table.ayahNo, builder: (column) => column);
+
+  GeneratedColumn<String> get banglaText => $composableBuilder(
+      column: $table.banglaText, builder: (column) => column);
+
+  $$SurahsTableAnnotationComposer get surahId {
+    final $$SurahsTableAnnotationComposer composer = $composerBuilder(
+        composer: this,
+        getCurrentColumn: (t) => t.surahId,
+        referencedTable: $db.surahs,
+        getReferencedColumn: (t) => t.id,
+        builder: (joinBuilder,
+                {$addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer}) =>
+            $$SurahsTableAnnotationComposer(
+              $db: $db,
+              $table: $db.surahs,
+              $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+              joinBuilder: joinBuilder,
+              $removeJoinBuilderFromRootComposer:
+                  $removeJoinBuilderFromRootComposer,
+            ));
+    return composer;
+  }
+}
+
+class $$AyahTranslationsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $AyahTranslationsTable,
+    AyahTranslation,
+    $$AyahTranslationsTableFilterComposer,
+    $$AyahTranslationsTableOrderingComposer,
+    $$AyahTranslationsTableAnnotationComposer,
+    $$AyahTranslationsTableCreateCompanionBuilder,
+    $$AyahTranslationsTableUpdateCompanionBuilder,
+    (AyahTranslation, $$AyahTranslationsTableReferences),
+    AyahTranslation,
+    PrefetchHooks Function({bool surahId})> {
+  $$AyahTranslationsTableTableManager(
+      _$AppDatabase db, $AyahTranslationsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AyahTranslationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AyahTranslationsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AyahTranslationsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<int> surahId = const Value.absent(),
+            Value<int> ayahNo = const Value.absent(),
+            Value<String> banglaText = const Value.absent(),
+          }) =>
+              AyahTranslationsCompanion(
+            id: id,
+            surahId: surahId,
+            ayahNo: ayahNo,
+            banglaText: banglaText,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required int surahId,
+            required int ayahNo,
+            required String banglaText,
+          }) =>
+              AyahTranslationsCompanion.insert(
+            id: id,
+            surahId: surahId,
+            ayahNo: ayahNo,
+            banglaText: banglaText,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (
+                    e.readTable(table),
+                    $$AyahTranslationsTableReferences(db, table, e)
+                  ))
+              .toList(),
+          prefetchHooksCallback: ({surahId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins: <
+                  T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic>>(state) {
+                if (surahId) {
+                  state = state.withJoin(
+                    currentTable: table,
+                    currentColumn: table.surahId,
+                    referencedTable:
+                        $$AyahTranslationsTableReferences._surahIdTable(db),
+                    referencedColumn:
+                        $$AyahTranslationsTableReferences._surahIdTable(db).id,
+                  ) as T;
+                }
+
+                return state;
+              },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ));
+}
+
+typedef $$AyahTranslationsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $AyahTranslationsTable,
+    AyahTranslation,
+    $$AyahTranslationsTableFilterComposer,
+    $$AyahTranslationsTableOrderingComposer,
+    $$AyahTranslationsTableAnnotationComposer,
+    $$AyahTranslationsTableCreateCompanionBuilder,
+    $$AyahTranslationsTableUpdateCompanionBuilder,
+    (AyahTranslation, $$AyahTranslationsTableReferences),
+    AyahTranslation,
+    PrefetchHooks Function({bool surahId})>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8085,4 +8681,6 @@ class $AppDatabaseManager {
       $$TasbihSessionsTableTableManager(_db, _db.tasbihSessions);
   $$RefrainGroupsTableTableManager get refrainGroups =>
       $$RefrainGroupsTableTableManager(_db, _db.refrainGroups);
+  $$AyahTranslationsTableTableManager get ayahTranslations =>
+      $$AyahTranslationsTableTableManager(_db, _db.ayahTranslations);
 }

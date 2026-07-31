@@ -1,0 +1,231 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:noor/core/database/app_database.dart';
+import 'package:noor/core/repositories/reviews_repository.dart';
+import 'package:noor/core/repositories/surahs_repository.dart';
+
+void main() {
+  late AppDatabase db;
+  late SurahsRepository repo;
+
+  final now = DateTime(2026, 8, 1, 10);
+
+  setUp(() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    repo = SurahsRepository(db);
+  });
+
+  tearDown(() => db.close());
+
+  Future<int> seedWord(String arabic) async {
+    final id = await db.into(db.words).insert(
+          WordsCompanion.insert(
+            arabic: arabic,
+            transliteration: arabic,
+            banglaMeaning: 'অর্থ',
+            englishMeaning: 'meaning',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 10,
+            dayNumber: 1,
+            orderInDay: 1,
+          ),
+        );
+    return id;
+  }
+
+  Future<int> seedSurah(String nameBn, int surahNo) async {
+    return db.into(db.surahs).insert(
+          SurahsCompanion.insert(
+            surahNo: surahNo,
+            nameAr: 'عربي',
+            nameBn: nameBn,
+            nameMeaningBn: 'অর্থ',
+            ayatCount: 10,
+            revelation: 'মাক্কী',
+            contextNoteBn: 'নোট',
+          ),
+        );
+  }
+
+  Future<void> seedSurahWord({
+    required int surahId,
+    required int ayahNo,
+    required int wordPosition,
+    int? linkedWordId,
+  }) async {
+    await db.into(db.surahWords).insert(
+          SurahWordsCompanion.insert(
+            surahId: surahId,
+            ayahNo: ayahNo,
+            wordPosition: wordPosition,
+            arabic: 'كلمة$wordPosition',
+            transliteration: 'kalima$wordPosition',
+            banglaGloss: 'শব্দ',
+            linkedWordId: linkedWordId == null
+                ? const Value.absent()
+                : Value(linkedWordId),
+          ),
+        );
+  }
+
+  Future<void> seedTranslation(int surahId, int ayahNo, String text) async {
+    await db.into(db.ayahTranslations).insert(
+          AyahTranslationsCompanion.insert(
+            surahId: surahId,
+            ayahNo: ayahNo,
+            banglaText: text,
+          ),
+        );
+  }
+
+  Future<void> markKnown(int wordId) async {
+    await ReviewsRepository(db)
+        .recordInitialLearning('w:$wordId', InitialConfidence.okay, now: now);
+  }
+
+  test('(a) fresh DB, nothing learned at all → null', () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    final w1 = await seedWord('ا');
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+        linkedWordId: w1);
+    await seedTranslation(surahId, 1, 'অনুবাদ');
+
+    expect(await repo.getDailyAyahSpark(), isNull);
+  });
+
+  test(
+      '(b) one qualifying ayah (75% known) → returned with correct '
+      'known/unknown flags per word, in position order', () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    final w1 = await seedWord('ا');
+    final w2 = await seedWord('ب');
+    final w3 = await seedWord('ج');
+    final w4 = await seedWord('د');
+
+    // 5 words: 4 linked (w1-w4), 1 unlinked (particle). w1-w3 known,
+    // w4 NOT known → 3/4 = 75% ≥ 60% threshold.
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+        linkedWordId: w1);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+        linkedWordId: w2);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 3,
+        linkedWordId: w3);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 4,
+        linkedWordId: w4);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 5);
+    await seedTranslation(surahId, 1, 'এই আয়াতের অনুবাদ');
+
+    await markKnown(w1);
+    await markKnown(w2);
+    await markKnown(w3);
+    // w4 deliberately left unlearned.
+
+    final spark = await repo.getDailyAyahSpark();
+
+    expect(spark, isNotNull);
+    expect(spark!.surahId, surahId);
+    expect(spark.ayahNo, 1);
+    expect(spark.surahNameBn, 'সূরা টেস্ট');
+    expect(spark.surahNo, 999);
+    expect(spark.banglaTranslation, 'এই আয়াতের অনুবাদ');
+
+    expect(spark.words, hasLength(5));
+    expect(spark.words.map((w) => w.word.wordPosition).toList(),
+        [1, 2, 3, 4, 5]);
+    expect(spark.words[0].isKnown, isTrue); // w1
+    expect(spark.words[1].isKnown, isTrue); // w2
+    expect(spark.words[2].isKnown, isTrue); // w3
+    expect(spark.words[3].isKnown, isFalse); // w4 — linked but not known
+    expect(spark.words[4].isKnown, isFalse); // unlinked — always false
+  });
+
+  test('ayah below the 60% threshold does not qualify', () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    final w1 = await seedWord('ا');
+    final w2 = await seedWord('ب');
+
+    // 2 linked words, only 1 known → 50% < 60%.
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+        linkedWordId: w1);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+        linkedWordId: w2);
+    await markKnown(w1);
+
+    expect(await repo.getDailyAyahSpark(), isNull);
+  });
+
+  test('an ayah with zero linked words never qualifies, even at 0 vs. '
+      'nothing else to compare against', () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    // Only unlinked (particle) words — nothing to rate.
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2);
+
+    expect(await repo.getDailyAyahSpark(), isNull);
+  });
+
+  test('(c) tie-break: equal 100% ratio → the SHORTER ayah wins', () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    final w1 = await seedWord('ا');
+    final w2 = await seedWord('ب');
+    final w3 = await seedWord('ج');
+    final w4 = await seedWord('د');
+
+    // Ayah 1: 4 words, all linked, all known → ratio 1.0, length 4.
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+        linkedWordId: w1);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+        linkedWordId: w2);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 3,
+        linkedWordId: w3);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 4,
+        linkedWordId: w4);
+    await seedTranslation(surahId, 1, 'দীর্ঘ আয়াত');
+
+    // Ayah 2: 2 words, all linked, all known → ratio 1.0, length 2 (SHORTER).
+    await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 1,
+        linkedWordId: w1);
+    await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 2,
+        linkedWordId: w2);
+    await seedTranslation(surahId, 2, 'ছোট আয়াত');
+
+    await markKnown(w1);
+    await markKnown(w2);
+    await markKnown(w3);
+    await markKnown(w4);
+
+    final spark = await repo.getDailyAyahSpark();
+
+    expect(spark, isNotNull);
+    expect(spark!.ayahNo, 2, reason: 'the 2-word ayah must beat the 4-word '
+        'one at an equal 100% ratio');
+    expect(spark.banglaTranslation, 'ছোট আয়াত');
+  });
+
+  test('higher ratio wins outright over a longer/lower-ratio ayah',
+      () async {
+    final surahId = await seedSurah('সূরা টেস্ট', 999);
+    final w1 = await seedWord('ا');
+    final w2 = await seedWord('ب');
+    final w3 = await seedWord('ج');
+
+    // Ayah 1: 2 words linked, 1 known → 50% (below threshold, excluded).
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+        linkedWordId: w1);
+    await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+        linkedWordId: w2);
+
+    // Ayah 2: 1 word linked, known → 100%.
+    await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 1,
+        linkedWordId: w3);
+    await seedTranslation(surahId, 2, 'নিশ্চিত আয়াত');
+
+    await markKnown(w1);
+    await markKnown(w3);
+
+    final spark = await repo.getDailyAyahSpark();
+    expect(spark, isNotNull);
+    expect(spark!.ayahNo, 2);
+  });
+}

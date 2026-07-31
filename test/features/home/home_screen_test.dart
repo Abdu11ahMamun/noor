@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -257,6 +258,147 @@ void main() {
 
       expect(find.text(S.startCta), findsOneWidget);
       expect(find.text(S.todayLessonDone), findsNothing);
+    });
+  });
+
+  group('H3: garden strip + daily spark', () {
+    testWidgets(
+        'garden strip: overdue review → wilting dot + needs-care text',
+        (tester) async {
+      // Shared `db`'s two reviews are both far in the future (healthy) —
+      // add a third, overdue one to force the "needs care" branch.
+      await ReviewsRepository(db).recordInitialLearning(
+        'w:999',
+        InitialConfidence.hard,
+        now: now.subtract(const Duration(days: 1)),
+      );
+
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('১টি গাছের যত্ন প্রয়োজন →'), findsOneWidget);
+      expect(find.text(S.gardenAllHealthy), findsNothing);
+    });
+
+    testWidgets('garden strip: nothing overdue → all-healthy text',
+        (tester) async {
+      // Shared `db`'s two reviews are both due days from now → healthy.
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.gardenAllHealthy), findsOneWidget);
+      expect(find.textContaining('যত্ন প্রয়োজন'), findsNothing);
+    });
+
+    testWidgets('ayah spark renders when a qualifying ayah exists',
+        (tester) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+
+      final surahId = await freshDb.into(freshDb.surahs).insert(
+            SurahsCompanion.insert(
+              surahNo: 112,
+              nameAr: 'الإخلاص',
+              nameBn: 'আল-ইখলাস',
+              nameMeaningBn: 'একনিষ্ঠতা',
+              ayatCount: 4,
+              revelation: 'মাক্কী',
+              contextNoteBn: 'নোট',
+            ),
+          );
+      final wordId = await freshDb.into(freshDb.words).insert(
+            WordsCompanion.insert(
+              arabic: 'اللَّه',
+              transliteration: 'Allah',
+              banglaMeaning: 'আল্লাহ',
+              englishMeaning: 'Allah',
+              wordType: 'বিশেষ্য',
+              occurrenceCount: 2550,
+              dayNumber: 1,
+              orderInDay: 1,
+            ),
+          );
+      await freshDb.into(freshDb.surahWords).insert(
+            SurahWordsCompanion.insert(
+              surahId: surahId,
+              ayahNo: 1,
+              wordPosition: 1,
+              arabic: 'اللَّهُ',
+              transliteration: 'Allahu',
+              banglaGloss: 'আল্লাহ',
+              linkedWordId: Value(wordId),
+            ),
+          );
+      await freshDb.into(freshDb.ayahTranslations).insert(
+            AyahTranslationsCompanion.insert(
+              surahId: surahId,
+              ayahNo: 1,
+              banglaText: 'তিনিই আল্লাহ।',
+            ),
+          );
+      await ReviewsRepository(freshDb)
+          .recordInitialLearning('w:$wordId', InitialConfidence.okay, now: now);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(freshDb)],
+          child: MaterialApp(theme: AppTheme.light(), home: const HomeScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.dailySpark), findsOneWidget);
+      expect(find.text('তিনিই আল্লাহ।'), findsOneWidget);
+      expect(find.textContaining('আল-ইখলাস'), findsOneWidget);
+      expect(find.text(S.didYouKnow), findsNothing);
+    });
+
+    testWidgets(
+        'falls back to the fact card when no ayah qualifies yet',
+        (tester) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+
+      final wordId = await freshDb.into(freshDb.words).insert(
+            WordsCompanion.insert(
+              arabic: 'اللَّه',
+              transliteration: 'Allah',
+              banglaMeaning: 'আল্লাহ',
+              englishMeaning: 'Allah',
+              wordType: 'বিশেষ্য',
+              occurrenceCount: 2550,
+              dayNumber: 1,
+              orderInDay: 1,
+              hookFactBn: const Value('কুরআনের সবচেয়ে বেশিবার আসা নাম'),
+            ),
+          );
+      await ReviewsRepository(freshDb)
+          .recordInitialLearning('w:$wordId', InitialConfidence.okay, now: now);
+      // No surah content seeded at all — ayah spark cannot qualify.
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(freshDb)],
+          child: MaterialApp(theme: AppTheme.light(), home: const HomeScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.didYouKnow), findsOneWidget);
+      expect(find.text('কুরআনের সবচেয়ে বেশিবার আসা নাম'), findsOneWidget);
+      expect(find.text(S.dailySpark), findsNothing);
+    });
+
+    testWidgets(
+        'omits the spark section entirely for a brand-new user (neither '
+        'ayah nor fact-carrying word exists)', (tester) async {
+      // Shared `db` has 2 learned words but NEITHER has a hookFactBn, and
+      // no surah content is seeded — the true baseline for this suite.
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.dailySpark), findsNothing);
+      expect(find.text(S.didYouKnow), findsNothing);
     });
   });
 }

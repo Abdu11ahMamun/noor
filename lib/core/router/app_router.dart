@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../features/flashcard/flashcard_screen.dart';
-import '../../features/home/home_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/quiz/quiz_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../shared/widgets/bottom_nav_shell.dart';
 import '../../shared/widgets/coming_soon_placeholder.dart';
-import '../database/app_database.dart';
 import '../l10n/strings_bn.dart';
 
 /// All named routes in one place (TRACKER Part B, 26 pages).
@@ -25,10 +24,10 @@ class AppRoutes {
   static const splash = '/'; // 01
   static const onboarding = '/onboarding'; // 02
   static const flashcard = '/flashcard'; // 03
-  static const quiz = '/quiz'; // 04 — arguments: List<Word>
+  static const quiz = '/quiz'; // 04 — arguments: QuizScreenArgs
   static const sessionComplete = '/session-complete'; // 05
-  static const home = '/home'; // 06
-  static const shell = '/shell'; // 07 — bottom-nav shell
+  static const home = '/home'; // 06 — BottomNavShell (হোম tab active)
+  static const shell = '/shell'; // 07 — same destination as [home]
   static const learn = '/learn'; // 08
   static const dayPath = '/learn/path'; // 09
   static const refrains = '/learn/refrains'; // 10
@@ -72,16 +71,25 @@ class AppRouter {
         return const FlashcardScreen();
       case AppRoutes.quiz:
         final args = settings.arguments;
-        if (args is List<Word>) return QuizScreen(quizWords: args);
+        if (args is QuizScreenArgs) {
+          return QuizScreen(
+            quizWords: args.quizWords,
+            flashcardElapsedSeconds: args.flashcardElapsedSeconds,
+          );
+        }
         return const ComingSoonPlaceholder(pageName: 'Quiz');
       case AppRoutes.home:
-        return const HomeScreen();
+      case AppRoutes.shell:
+        // Home and the bottom-nav shell are the same destination — the
+        // shell's হোম tab IS the real Home screen (TRACKER Sprint 2.1);
+        // `home` is kept as the route name every existing navigation
+        // call site already uses (splash, onboarding, flashcard→quiz
+        // completion), `shell` as the standalone page-07 entry.
+        return const BottomNavShell();
 
       // ── Not built yet → shared placeholder ─────────────────────────
       case AppRoutes.sessionComplete:
         return const ComingSoonPlaceholder(pageName: S.todayAchievement);
-      case AppRoutes.shell:
-        return const ComingSoonPlaceholder(pageName: S.navHome);
       case AppRoutes.learn:
         return const ComingSoonPlaceholder(pageName: S.learn);
       case AppRoutes.dayPath:

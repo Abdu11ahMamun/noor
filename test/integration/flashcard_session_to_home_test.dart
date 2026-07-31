@@ -11,24 +11,28 @@ import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/home/home_provider.dart';
 import 'package:noor/features/home/home_screen.dart';
 
-/// Acceptance gate for the H1+H2 Home work: proves the full chain — finish
-/// a flashcard session → a `sessions` row is actually written →
-/// `hasLoggedSessionToday()` → `todayLessonProvider.isComplete` → Home
-/// renders the done state — works end to end, not just in isolated
+const _allahBangla = 'আল্লাহ';
+const _allahArabic = 'اللَّه';
+const _rabbBangla = 'প্রতিপালক';
+const _rabbArabic = 'رَبّ';
+
+/// Acceptance gate for Sprint 1.3: proves the full chain — flashcard (all
+/// words) → quiz (all questions) → a `sessions` row with REAL numbers is
+/// written → `hasLoggedSessionToday()` → `todayLessonProvider.isComplete`
+/// → Home renders the done state — works end to end, not just in isolated
 /// provider/widget tests.
 void main() {
-  testWidgets(
-      'completing day 1\'s flashcard session logs a session for today and '
-      'Home shows the done state, not the শুরু করি button', (tester) async {
-    final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+  late AppDatabase db;
+  late GlobalKey<NavigatorState> navKey;
 
+  setUp(() async {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
     await db.batch((b) {
       b.insertAll(db.words, [
         WordsCompanion.insert(
-          arabic: 'اللَّه',
+          arabic: _allahArabic,
           transliteration: 'Allah',
-          banglaMeaning: 'আল্লাহ',
+          banglaMeaning: _allahBangla,
           englishMeaning: 'Allah',
           wordType: 'বিশেষ্য',
           occurrenceCount: 2550,
@@ -36,9 +40,9 @@ void main() {
           orderInDay: 1,
         ),
         WordsCompanion.insert(
-          arabic: 'رَبّ',
+          arabic: _rabbArabic,
           transliteration: 'Rabb',
-          banglaMeaning: 'প্রতিপালক',
+          banglaMeaning: _rabbBangla,
           englishMeaning: 'Lord',
           wordType: 'বিশেষ্য',
           occurrenceCount: 971,
@@ -47,13 +51,18 @@ void main() {
         ),
       ]);
     });
+  });
 
-    // A plain `home:`/`initialRoute:` for a deep path like '/flashcard'
-    // makes MaterialApp synthesize an ancestor route for '/' too (the
-    // real splash screen, with its own 1800ms navigation timer) — so a
-    // navigatorKey + explicit push is used instead, same fix as the
-    // router tests use.
-    final navKey = GlobalKey<NavigatorState>();
+  tearDown(() => db.close());
+
+  /// Pumps the app and drives it from a fresh flashcard screen through
+  /// both day-1 words to the quiz screen, mirroring the real Home→
+  /// Flashcard navigation shape: Home's "শুরু করি" button does a PUSH
+  /// (`pushNamed`), not a replace, so a placeholder "Home" stand-in is
+  /// pushed-under here too — this matters for the back-navigation check
+  /// below, which needs something real beneath Quiz on the stack.
+  Future<void> driveFlashcardToQuiz(WidgetTester tester) async {
+    navKey = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
@@ -61,11 +70,12 @@ void main() {
           theme: AppTheme.light(),
           navigatorKey: navKey,
           onGenerateRoute: AppRouter.onGenerateRoute,
-          home: const SizedBox.shrink(),
+          home: const SizedBox.shrink(), // stand-in for Home
         ),
       ),
     );
-    navKey.currentState!.pushReplacementNamed(AppRoutes.flashcard);
+    // A real push, matching Home's actual pushNamed(AppRoutes.flashcard).
+    navKey.currentState!.pushNamed(AppRoutes.flashcard);
     await tester.pumpAndSettle();
 
     Future<void> completeOneWord(String confidenceLabel) async {
@@ -84,43 +94,109 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    // Word 1 of 2 — not the last, so no session should be logged yet.
-    await completeOneWord(S.easy);
-    expect(await SessionsRepository(db).hasLoggedSessionToday(), isFalse,
-        reason: 'session must not be logged until the LAST word completes');
+    await completeOneWord(S.easy); // word 1 of 2 (Allah)
+    await completeOneWord(S.okay); // word 2 of 2 (Rabb) — triggers completion
 
-    // Word 2 of 2 — the last one, this is where logSession() fires.
-    await completeOneWord(S.okay);
-
-    // ── Flashcard completion screen ─────────────────────────────────
     expect(find.text('আজকের ৫টি শব্দ শেষ! ✦'), findsOneWidget);
+    expect(find.text(S.continueToQuiz), findsOneWidget);
 
-    // A sessions row now exists for today.
+    await tester.tap(find.text(S.continueToQuiz));
+    await tester.pumpAndSettle();
+  }
+
+  /// Answers the current on-screen question by tapping the option whose
+  /// text matches [optionText] — deterministic regardless of the
+  /// provider's internal option-shuffling, since it targets the actual
+  /// rendered label rather than position or id.
+  Future<void> answerQuestion(
+    WidgetTester tester, {
+    required bool confident,
+    required String optionText,
+  }) async {
+    await tester.tap(
+      find.byKey(ValueKey(confident ? 'confidence_yes' : 'confidence_no')),
+    );
+    await tester.pump();
+    await tester.tap(find.text(optionText));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('next')));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+      'flashcard (2 words) → quiz (1 correct, 1 wrong) → session logged '
+      'with real numbers → Home shows the done state', (tester) async {
+    await driveFlashcardToQuiz(tester);
+
+    // Quiz question order matches getWordsForDay's orderInDay: Allah
+    // (index 0, even → meaningRecognition) then Rabb (index 1, odd →
+    // wordRecognition) — see quiz_provider.dart's _init.
+    // Q1: Arabic 'اللَّه' shown → pick its Bengali meaning. Answer RIGHT.
+    await answerQuestion(tester, confident: true, optionText: _allahBangla);
+    // Q2: Bengali 'প্রতিপালক' shown → pick the Arabic word. Answer WRONG
+    // on purpose (tap Allah's Arabic, the distractor, not Rabb's).
+    await answerQuestion(tester, confident: true, optionText: _allahArabic);
+
+    // ── Quiz finished screen ─────────────────────────────────────────
+    expect(find.text(S.quizDone), findsOneWidget);
+    expect(await db.select(db.sessions).get(), isEmpty,
+        reason: 'logSession must not fire until the finish button is '
+            'tapped, not merely on reaching the finished state');
+
+    await tester.tap(find.byKey(const ValueKey('quiz_finish')));
+    await tester.pumpAndSettle();
+
+    // ── A sessions row now exists with REAL, non-zero numbers ────────
     final sessions = await db.select(db.sessions).get();
     expect(sessions, hasLength(1));
-    expect(sessions.single.newLearned, 2, reason: 'wordCount for day 1');
-    expect(sessions.single.reviewsDone, 0);
-    expect(sessions.single.quizCorrect, 0);
-    expect(sessions.single.quizTotal, 0);
+    expect(sessions.single.newLearned, 2, reason: 'flashcard word count');
+    expect(sessions.single.reviewsDone, 2, reason: '2 quiz questions answered');
+    expect(sessions.single.quizCorrect, 1, reason: '1 of 2 answered right');
+    expect(sessions.single.quizTotal, 2);
     expect(sessions.single.secondsSpent, greaterThanOrEqualTo(0));
 
     final sessionsRepo = SessionsRepository(db);
     expect(await sessionsRepo.hasLoggedSessionToday(), isTrue);
 
-    // todayLessonProvider resolves isComplete=true from that same row.
-    final container = ProviderContainer(
-      overrides: [databaseProvider.overrideWithValue(db)],
-    );
-    addTearDown(container.dispose);
-    final lesson = await container.read(todayLessonProvider.future);
-    expect(lesson.isComplete, isTrue);
-
-    // ── Tap "হোমে ফিরি" → Home renders the done state, not the button ──
-    await tester.tap(find.text(S.goHome));
-    await tester.pumpAndSettle();
-
+    // ── Landed on Home, done state, not the button ────────────────────
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text(S.todayLessonDone), findsOneWidget);
     expect(find.text(S.startCta), findsNothing);
+
+    // todayLessonProvider resolves isComplete=true from that same row.
+    // Read via the ALREADY-mounted widget tree's own container (not a
+    // fresh standalone one) — a separate ProviderContainer's autoDispose
+    // scheduling uses a Timer that flutter_test's testWidgets pending-
+    // timer check doesn't reliably flush, even after container.dispose().
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeScreen)),
+    );
+    final lesson = await container.read(todayLessonProvider.future);
+    expect(lesson.isComplete, isTrue);
+  });
+
+  testWidgets(
+      'GAP: backing out of quiz before finishing leaves no session logged '
+      '(quiz is poppable back to Home mid-question)', (tester) async {
+    await driveFlashcardToQuiz(tester);
+
+    // Still on question 1, unanswered. Quiz sits on top of the pushed
+    // Home stand-in, so it IS poppable — nothing currently prevents this.
+    final quizContext = tester.element(find.byType(Scaffold).first);
+    expect(Navigator.canPop(quizContext), isTrue,
+        reason: 'documents that backing out of an unfinished quiz is '
+            'currently possible — see TRACKER Sprint 1.3 note');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Back on the Home stand-in, quiz abandoned mid-question.
+    expect(find.byType(HomeScreen), findsNothing); // it's the SizedBox stand-in
+    expect(await db.select(db.sessions).get(), isEmpty,
+        reason: 'no session should exist for an abandoned quiz — and none '
+            'does, but this is incidental (nothing logs until the finish '
+            'button), not a deliberate guard against this path');
   });
 }

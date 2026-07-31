@@ -2,8 +2,10 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/repositories/reviews_repository.dart';
 import '../../core/repositories/sessions_repository.dart';
+import '../../core/repositories/surahs_repository.dart';
 import '../../core/repositories/words_repository.dart';
 
 /// Total word-occurrence count across the whole Quran, per the Quranic
@@ -95,4 +97,35 @@ final todayLessonProvider = FutureProvider.autoDispose<TodayLesson>((
     estimatedMinutes: _estimateMinutes(newWords.length, reviewCount),
     isComplete: isComplete,
   );
+});
+
+/// Garden teaser strip data (TRACKER Sprint 2.3) — thin pass-through, the
+/// repository already does the classification work.
+final gardenPreviewProvider = FutureProvider.autoDispose<GardenPreview>((
+  ref,
+) {
+  return ref.watch(reviewsRepositoryProvider).getGardenPreview();
+});
+
+/// Today's "I can read this!" ayah, if one currently qualifies (TRACKER
+/// Sprint 2.3 / master spec Home §3). Null means no ayah has hit the 60%
+/// known-word threshold yet — the screen falls back to
+/// [dailyFactFallbackProvider], not a broken empty state.
+final dailyAyahSparkProvider = FutureProvider.autoDispose<AyahSpark?>((
+  ref,
+) {
+  return ref.watch(surahsRepositoryProvider).getDailyAyahSpark();
+});
+
+/// Fallback for the spark card when no ayah qualifies yet: any learned
+/// word (bucket >= 2) that carries a hook fact. Also null for a genuinely
+/// brand-new user — the screen then omits the spark card entirely rather
+/// than showing nothing useful.
+final dailyFactFallbackProvider = FutureProvider.autoDispose<Word?>((
+  ref,
+) async {
+  final reviewsRepo = ref.watch(reviewsRepositoryProvider);
+  final wordsRepo = ref.watch(wordsRepositoryProvider);
+  final learnedIds = await reviewsRepo.getLearnedWordIds();
+  return wordsRepo.getAnyWordWithHookFact(learnedIds);
 });

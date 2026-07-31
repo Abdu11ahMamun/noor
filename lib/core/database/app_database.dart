@@ -182,6 +182,14 @@ class RefrainGroups extends Table {
   TextColumn get notesBn => text().nullable()();
 }
 
+@DataClassName('AyahTranslation')
+class AyahTranslations extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get surahId => integer().references(Surahs, #id)();
+  IntColumn get ayahNo => integer()();
+  TextColumn get banglaText => text()();
+}
+
 @DriftDatabase(
   tables: [
     Words,
@@ -197,6 +205,7 @@ class RefrainGroups extends Table {
     DailyPuzzleLog,
     TasbihSessions,
     RefrainGroups,
+    AyahTranslations,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -205,7 +214,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -244,6 +253,12 @@ class AppDatabase extends _$AppDatabase {
             await m.createTable(names99);
             await m.deleteTable('surah_words');
             await m.createTable(surahWords);
+          }
+          // v3 → v4: adds ayah_translations (new CONTENT table, same
+          // replace-wholesale-on-bump policy as v2→v3 above). Nothing to
+          // delete first since it didn't exist before.
+          if (from < 4) {
+            await m.createTable(ayahTranslations);
           }
         },
       );

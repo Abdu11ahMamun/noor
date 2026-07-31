@@ -31,9 +31,11 @@ class S {
   static const approxMinutes = 'আনুমানিক';
   static const minutes = 'মিনিট';
   static const startCta = 'শুরু করি →';
-  static const gardenTitle = 'আপনার শব্দ বাগান';
-  static const gardenNeedsCare = 'টি গাছের যত্ন প্রয়োজন';
-  static const dailySpark = 'আজকের চেনা মুহূর্ত';
+  static const gardenTitle = '🌱 আপনার শব্দ বাগান';
+  static const gardenNeedsCare = 'টি গাছের যত্ন প্রয়োজন →';
+  static const gardenAllHealthy = 'সব গাছ সতেজ ✓';
+  static const dailySpark = '✦ আজকের চেনা মুহূর্ত';
+  static const didYouKnow = 'জানেন কি?';
   static const todayLessonDone = 'আজকের পাঠ সম্পন্ন ✓';
   static const practiceMore = 'আরও অনুশীলন করি';
 
@@ -51,6 +53,7 @@ class S {
   static const hard = 'কঠিন';
   static const okay = 'মোটামুটি';
   static const easy = 'সহজ';
+  static const continueToQuiz = 'কুইজ দিই →';
 
   // ─── Quiz ─────────────────────────────────────────
   static const questionOf = 'প্রশ্ন';

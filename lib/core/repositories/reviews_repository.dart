@@ -9,6 +9,21 @@ import 'words_repository.dart';
 /// stage 5: কঠিন / মোটামুটি / সহজ). Sets the STARTING bucket only.
 enum InitialConfidence { hard, okay, easy }
 
+/// Simplified garden-teaser data for the Home screen (TRACKER Sprint 2.3)
+/// — full illustrated plants are Sprint 5; this is just colored dots.
+///
+/// `states` is one of 'wilting' | 'fading' | 'healthy' per sampled
+/// review, oldest/most-overdue first. `totalNeedingCare` counts overdue
+/// reviews across the WHOLE table, not just the (possibly truncated)
+/// sample — the "৫টি গাছের যত্ন প্রয়োজন" caption must stay accurate even
+/// when more than [GardenPreview.states]'s length are actually overdue.
+class GardenPreview {
+  const GardenPreview({required this.states, required this.totalNeedingCare});
+
+  final List<String> states;
+  final int totalNeedingCare;
+}
+
 /// How a review/quiz answer went for an already-learned word
 /// (আবার / কঠিন / ঠিক আছে / সহজ).
 enum ReviewRating { again, hard, good, easy }
@@ -178,6 +193,53 @@ class ReviewsRepository {
       if (word != null) sum += word.occurrenceCount;
     }
     return sum;
+  }
+
+  /// Word ids (not refs) with bucket >= 2 — the "known" set, `w:` refs
+  /// only. Used by the Home screen's fact-card fallback (TRACKER Sprint
+  /// 2.3) to find a learned word with a hook fact to show.
+  Future<Set<int>> getLearnedWordIds() async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    final ids = <int>{};
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      final id = int.tryParse(row.wordRef.substring(2));
+      if (id != null) ids.add(id);
+    }
+    return ids;
+  }
+
+  /// Up to [limit] reviews, oldest-due first (naturally puts anything
+  /// overdue ahead of anything merely soon-due, since overdue timestamps
+  /// sort earliest), classified into wilting/fading/healthy.
+  Future<GardenPreview> getGardenPreview({int limit = 5, DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    final fadingCutoff = at.add(const Duration(hours: 24));
+
+    final sample = await (_db.select(_db.reviews)
+          ..orderBy([(r) => OrderingTerm.asc(r.nextDueAt)])
+          ..limit(limit))
+        .get();
+
+    final states = sample.map((r) {
+      if (r.nextDueAt.isBefore(at)) return 'wilting';
+      if (r.nextDueAt.isBefore(fadingCutoff)) return 'fading';
+      return 'healthy';
+    }).toList();
+
+    final countExp = _db.reviews.wordRef.count();
+    final query = _db.selectOnly(_db.reviews)
+      ..addColumns([countExp])
+      ..where(_db.reviews.nextDueAt.isSmallerThanValue(at));
+    final row = await query.getSingle();
+
+    return GardenPreview(
+      states: states,
+      totalNeedingCare: row.read(countExp) ?? 0,
+    );
   }
 }
 

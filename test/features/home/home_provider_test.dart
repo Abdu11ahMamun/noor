@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -192,6 +193,106 @@ void main() {
       expect(lesson.newWordCount, 0);
       expect(lesson.reviewCount, 0);
       expect(lesson.estimatedMinutes, 1);
+    });
+  });
+
+  group('gardenPreviewProvider', () {
+    test('is a thin pass-through to the repository', () async {
+      final reviewsRepo = ReviewsRepository(db);
+      await reviewsRepo.recordInitialLearning('w:1', InitialConfidence.hard,
+          now: now.subtract(const Duration(days: 1)));
+
+      final preview = await container.read(gardenPreviewProvider.future);
+      expect(preview.states, ['wilting']);
+      expect(preview.totalNeedingCare, 1);
+    });
+
+    test('empty database → empty preview, not an error', () async {
+      final preview = await container.read(gardenPreviewProvider.future);
+      expect(preview.states, isEmpty);
+      expect(preview.totalNeedingCare, 0);
+    });
+  });
+
+  group('dailyAyahSparkProvider / dailyFactFallbackProvider', () {
+    test('ayah spark resolves when a qualifying ayah exists', () async {
+      final surahId = await db.into(db.surahs).insert(
+            SurahsCompanion.insert(
+              surahNo: 112,
+              nameAr: 'الإخلاص',
+              nameBn: 'আল-ইখলাস',
+              nameMeaningBn: 'একনিষ্ঠতা',
+              ayatCount: 4,
+              revelation: 'মাক্কী',
+              contextNoteBn: 'নোট',
+            ),
+          );
+      final wordId = await db.into(db.words).insert(
+            WordsCompanion.insert(
+              arabic: 'اللَّه',
+              transliteration: 'Allah',
+              banglaMeaning: 'আল্লাহ',
+              englishMeaning: 'Allah',
+              wordType: 'বিশেষ্য',
+              occurrenceCount: 2550,
+              dayNumber: 1,
+              orderInDay: 1,
+            ),
+          );
+      await db.into(db.surahWords).insert(
+            SurahWordsCompanion.insert(
+              surahId: surahId,
+              ayahNo: 1,
+              wordPosition: 1,
+              arabic: 'اللَّهُ',
+              transliteration: 'Allahu',
+              banglaGloss: 'আল্লাহ',
+              linkedWordId: Value(wordId),
+            ),
+          );
+      await db.into(db.ayahTranslations).insert(
+            AyahTranslationsCompanion.insert(
+              surahId: surahId,
+              ayahNo: 1,
+              banglaText: 'তিনিই আল্লাহ।',
+            ),
+          );
+      await ReviewsRepository(db)
+          .recordInitialLearning('w:$wordId', InitialConfidence.okay, now: now);
+
+      final spark = await container.read(dailyAyahSparkProvider.future);
+      expect(spark, isNotNull);
+      expect(spark!.banglaTranslation, 'তিনিই আল্লাহ।');
+    });
+
+    test('fact fallback resolves a learned word with a hook fact', () async {
+      final wordId = await db.into(db.words).insert(
+            WordsCompanion.insert(
+              arabic: 'اللَّه',
+              transliteration: 'Allah',
+              banglaMeaning: 'আল্লাহ',
+              englishMeaning: 'Allah',
+              wordType: 'বিশেষ্য',
+              occurrenceCount: 2550,
+              dayNumber: 1,
+              orderInDay: 1,
+              hookFactBn: const Value('কুরআনের সবচেয়ে বেশিবার আসা নাম'),
+            ),
+          );
+      await ReviewsRepository(db)
+          .recordInitialLearning('w:$wordId', InitialConfidence.okay, now: now);
+
+      // No surah content seeded at all — ayah spark must be null.
+      expect(await container.read(dailyAyahSparkProvider.future), isNull);
+
+      final fact = await container.read(dailyFactFallbackProvider.future);
+      expect(fact, isNotNull);
+      expect(fact!.hookFactBn, 'কুরআনের সবচেয়ে বেশিবার আসা নাম');
+    });
+
+    test('both null for a genuinely brand-new user', () async {
+      expect(await container.read(dailyAyahSparkProvider.future), isNull);
+      expect(await container.read(dailyFactFallbackProvider.future), isNull);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
 import 'package:noor/core/router/app_router.dart';
+import 'package:noor/shared/widgets/bottom_nav_shell.dart';
 
 void main() {
   late AppDatabase db;
@@ -37,7 +38,9 @@ void main() {
       (tester) async {
     const placeholderRoutes = [
       AppRoutes.sessionComplete,
-      AppRoutes.shell,
+      // AppRoutes.home / AppRoutes.shell are NOT here — both now resolve
+      // to the real BottomNavShell (TRACKER Sprint 2.1), see the
+      // dedicated test below.
       AppRoutes.learn,
       AppRoutes.dayPath,
       AppRoutes.refrains,
@@ -81,6 +84,19 @@ void main() {
     navigator.pushNamed(AppRoutes.quiz);
     await tester.pumpAndSettle();
     expect(find.textContaining('শীঘ্রই আসছে'), findsOneWidget);
+  });
+
+  testWidgets('home and shell routes both render the real BottomNavShell',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+
+    navigator.pushReplacementNamed(AppRoutes.home);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomNavShell), findsOneWidget);
+
+    navigator.pushReplacementNamed(AppRoutes.shell);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomNavShell), findsOneWidget);
   });
 
   testWidgets('splash route renders the real splash screen', (tester) async {

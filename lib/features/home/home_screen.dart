@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/reviews_repository.dart' show GardenPreview;
+import '../../core/repositories/surahs_repository.dart' show AyahSpark;
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -26,6 +29,8 @@ class _Palette {
   Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
   Color get track => isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
   Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
+  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
+  Color get rubric => isDark ? AppColors.darkRubric : AppColors.rubric;
 }
 
 class HomeScreen extends ConsumerWidget {
@@ -45,18 +50,23 @@ class HomeScreen extends ConsumerWidget {
     isComplete: false,
   );
 
+  static const _zeroGarden = GardenPreview(states: [], totalNeedingCare: 0);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
     final summaryAsync = ref.watch(homeSummaryProvider);
     final lessonAsync = ref.watch(todayLessonProvider);
+    final gardenAsync = ref.watch(gardenPreviewProvider);
+    final ayahSparkAsync = ref.watch(dailyAyahSparkProvider);
+    final factFallbackAsync = ref.watch(dailyFactFallbackProvider);
 
     // Design spec: loading (and error) states show the card with 0/0
     // values rather than a spinner, so the layout never jumps once real
     // data arrives — the progress bar's own animation then carries the
     // 0→coverage% motion. The same avoid-a-jump principle is applied to
-    // the Today's Lesson card below, which the spec doesn't call out
-    // explicitly but doesn't contradict either.
+    // the Today's Lesson and garden-strip cards below, which the spec
+    // doesn't call out explicitly but doesn't contradict either.
     final summary = summaryAsync.when(
       data: (value) => value,
       loading: () => _zeroSummary,
@@ -67,11 +77,29 @@ class HomeScreen extends ConsumerWidget {
       loading: () => _zeroLesson,
       error: (error, stackTrace) => _zeroLesson,
     );
+    final garden = gardenAsync.when(
+      data: (value) => value,
+      loading: () => _zeroGarden,
+      error: (error, stackTrace) => _zeroGarden,
+    );
 
-    return Scaffold(
-      backgroundColor: palette.pageBg,
-      body: SafeArea(
-        child: Padding(
+    // Unlike the cards above, the daily-spark section has no sensible
+    // "zero" placeholder — an ayah/fact card can't be faked. While either
+    // query is still loading it simply doesn't render yet (both resolve
+    // near-instantly against the local DB); once resolved, ayah wins over
+    // the fact fallback, and the section is omitted entirely if neither
+    // is available (a genuinely brand-new user).
+    final ayahSpark = ayahSparkAsync.asData?.value;
+    final factFallback = factFallbackAsync.asData?.value;
+
+    // No Scaffold here — HomeScreen is content only. It's hosted as the
+    // হোম tab's body inside BottomNavShell's own Scaffold (which owns the
+    // background + bottom nav bar); painting the background here too
+    // keeps this widget correct if ever pumped standalone (e.g. tests).
+    return Container(
+      color: palette.pageBg,
+      child: SafeArea(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -81,9 +109,15 @@ class HomeScreen extends ConsumerWidget {
               _StreakCoverageCard(palette: palette, summary: summary),
               const SizedBox(height: 12),
               _TodayLessonCard(palette: palette, lesson: lesson),
-
-              // H3 (garden preview strip + Daily Ayah Spark) goes here —
-              // future chunk.
+              const SizedBox(height: 12),
+              _GardenStripCard(palette: palette, preview: garden),
+              if (ayahSpark != null) ...[
+                const SizedBox(height: 12),
+                _AyahSparkCard(palette: palette, spark: ayahSpark),
+              ] else if (factFallback != null) ...[
+                const SizedBox(height: 12),
+                _DailyFactCard(palette: palette, word: factFallback),
+              ],
             ],
           ),
         ),
@@ -235,6 +269,169 @@ class _TodayLessonCard extends StatelessWidget {
                 child: Text(S.startCta),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GardenStripCard extends StatelessWidget {
+  const _GardenStripCard({required this.palette, required this.preview});
+
+  final _Palette palette;
+  final GardenPreview preview;
+
+  Color _dotColor(String state) {
+    switch (state) {
+      case 'wilting':
+        return AppColors.rubric;
+      case 'fading':
+        return AppColors.goldLight;
+      default:
+        return AppColors.sage;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final needsCare = preview.totalNeedingCare > 0;
+    return GestureDetector(
+      onTap: () => Navigator.of(context).pushNamed(AppRoutes.journey),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: palette.cardBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: palette.cardBorder, width: 1),
+        ),
+        child: Row(
+          children: [
+            Text(
+              S.gardenTitle,
+              style: AppTextStyles.bnCaption.colored(palette.teal),
+            ),
+            const SizedBox(width: 8),
+            for (final state in preview.states)
+              Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: _dotColor(state),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            const Spacer(),
+            Flexible(
+              child: Text(
+                needsCare
+                    ? '${toBn(preview.totalNeedingCare)}${S.gardenNeedsCare}'
+                    : S.gardenAllHealthy,
+                textAlign: TextAlign.right,
+                style: AppTextStyles.bnCaption
+                    .colored(needsCare ? AppColors.rubric : AppColors.sage),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AyahSparkCard extends StatelessWidget {
+  const _AyahSparkCard({required this.palette, required this.spark});
+
+  final _Palette palette;
+  final AyahSpark spark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        // Gold border (not the usual cardBorder) signals "special" —
+        // this is the one card on the screen carrying live Quran text.
+        border: Border.all(color: palette.gold, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            S.dailySpark,
+            style: AppTextStyles.bnCaption.colored(palette.gold),
+          ),
+          const SizedBox(height: 12),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final w in spark.words)
+                  Text(
+                    w.word.arabic,
+                    style: AppTextStyles.arabicInline.colored(
+                      w.isKnown ? palette.teal : palette.caption,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            spark.banglaTranslation,
+            style: AppTextStyles.bnBody.colored(palette.greetingText),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${spark.surahNameBn} ${toBn(spark.surahNo)}:'
+            '${toBn(spark.ayahNo)}',
+            style: AppTextStyles.bnCaption.colored(palette.rubric),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DailyFactCard extends StatelessWidget {
+  const _DailyFactCard({required this.palette, required this.word});
+
+  final _Palette palette;
+  final Word word;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.cardBorder, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            S.didYouKnow,
+            style: AppTextStyles.bnCaption.colored(palette.gold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            word.hookFactBn ?? '',
+            style: AppTextStyles.bnBody.colored(palette.greetingText),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${word.arabic} · ${word.banglaMeaning}',
+            style: AppTextStyles.bnCaption.colored(palette.caption),
+          ),
         ],
       ),
     );

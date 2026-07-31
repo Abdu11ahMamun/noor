@@ -56,6 +56,20 @@ class WordsRepository {
     return days.last;
   }
 
+  /// Any one word from [candidateIds] that has a non-null `hookFactBn` —
+  /// used by the Home screen's Daily Ayah Spark fallback (TRACKER Sprint
+  /// 2.3) when no ayah currently qualifies. Null if none of the
+  /// candidates has a hook fact, or if [candidateIds] is empty.
+  Future<Word?> getAnyWordWithHookFact(Set<int> candidateIds) async {
+    if (candidateIds.isEmpty) return null;
+    return (_db.select(_db.words)
+          ..where(
+            (w) => w.id.isIn(candidateIds) & w.hookFactBn.isNotNull(),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
   /// True if every word in [day] has a reviews row (any bucket).
   /// "Attempted," not "mastered" — this only decides what to serve next.
   Future<bool> isDayComplete(int day) async {

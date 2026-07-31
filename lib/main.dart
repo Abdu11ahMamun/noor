@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
+import 'core/database/seeds/seed_ayah_translations.dart';
 import 'core/database/seeds/seed_ayahs.dart';
 import 'core/database/seeds/seed_names99.dart';
 import 'core/database/seeds/seed_refrain_groups.dart';
@@ -33,6 +34,7 @@ Future<void> main() async {
       batch.insertAll(database.surahs, seedSurahs);
       batch.insertAll(database.refrains, seedRefrains);
       batch.insertAll(database.surahWords, seedSurahWords);
+      batch.insertAll(database.ayahTranslations, seedAyahTranslations);
       batch.insertAll(database.exampleAyahs, seedAyahs);
       batch.insertAll(database.names99, seedNames99);
     });

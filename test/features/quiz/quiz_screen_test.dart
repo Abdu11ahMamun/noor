@@ -59,7 +59,12 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
-        child: MaterialApp(home: QuizScreen(quizWords: quizWords)),
+        child: MaterialApp(
+          home: QuizScreen(
+            quizWords: quizWords,
+            flashcardElapsedSeconds: 300,
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();

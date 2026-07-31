@@ -4,6 +4,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 
+/// One surah word plus its DYNAMIC known-status (from the live reviews
+/// table), as distinct from [SurahWord.isKnownWord] — a static flag baked
+/// in at seed time from whether the source cited a vocab-list link at
+/// all, not whether the user currently knows that word. [AyahSpark]
+/// needs the dynamic version, so this wraps rather than reuses the field.
+class AyahSparkWord {
+  const AyahSparkWord({required this.word, required this.isKnown});
+
+  final SurahWord word;
+
+  /// True only if [word.linkedWordId] is non-null AND that word's review
+  /// bucket is >= 2. Words with no vocab-list link (particles, proper
+  /// nouns) are always false — they're not tracked, so they can't be
+  /// "known" in the app's sense.
+  final bool isKnown;
+}
+
+class AyahSpark {
+  const AyahSpark({
+    required this.surahId,
+    required this.ayahNo,
+    required this.words,
+    required this.banglaTranslation,
+    required this.surahNameBn,
+    required this.surahNo,
+  });
+
+  final int surahId;
+  final int ayahNo;
+
+  /// In wordPosition order.
+  final List<AyahSparkWord> words;
+
+  final String banglaTranslation;
+  final String surahNameBn;
+  final int surahNo;
+}
+
 class SurahsRepository {
   SurahsRepository(this._db);
 
@@ -28,6 +66,78 @@ class SurahsRepository {
             (w) => OrderingTerm.asc(w.wordPosition),
           ]))
         .get();
+  }
+
+  /// The "known-word %" threshold for an ayah to qualify as today's spark
+  /// (master spec §Home: "≥60% of word lemmas are in the user's learned
+  /// set").
+  static const double _knownRatioThreshold = 0.6;
+
+  /// Picks the best "I can read this!" ayah: the one with the highest
+  /// fraction of known words, at least 60%, shortest-ayah tiebreak.
+  /// Returns null if nothing qualifies yet (e.g. a brand-new user).
+  Future<AyahSpark?> getDailyAyahSpark() async {
+    final allSurahWords = await _db.select(_db.surahWords).get();
+    if (allSurahWords.isEmpty) return null;
+
+    final reviews = await _db.select(_db.reviews).get();
+    final bucketByRef = {for (final r in reviews) r.wordRef: r.bucket};
+    bool isKnown(SurahWord w) {
+      if (w.linkedWordId == null) return false;
+      final bucket = bucketByRef['w:${w.linkedWordId}'];
+      return bucket != null && bucket >= 2;
+    }
+
+    final byAyah = <(int, int), List<SurahWord>>{};
+    for (final w in allSurahWords) {
+      byAyah.putIfAbsent((w.surahId, w.ayahNo), () => []).add(w);
+    }
+
+    (int, int)? bestKey;
+    double bestRatio = -1;
+    int bestLength = 0;
+
+    for (final entry in byAyah.entries) {
+      final words = entry.value;
+      final eligible = words.where((w) => w.linkedWordId != null).toList();
+      if (eligible.isEmpty) continue; // no vocab-linked words → can't rate
+
+      final knownCount = eligible.where(isKnown).length;
+      final ratio = knownCount / eligible.length;
+      if (ratio < _knownRatioThreshold) continue;
+
+      final isBetter = ratio > bestRatio ||
+          (ratio == bestRatio && words.length < bestLength);
+      if (isBetter) {
+        bestKey = entry.key;
+        bestRatio = ratio;
+        bestLength = words.length;
+      }
+    }
+
+    if (bestKey == null) return null;
+
+    final (surahId, ayahNo) = bestKey;
+    final words = byAyah[bestKey]!
+      ..sort((a, b) => a.wordPosition.compareTo(b.wordPosition));
+
+    final surah = await getSurahById(surahId);
+    final translationRow = await (_db.select(_db.ayahTranslations)
+          ..where(
+            (t) => t.surahId.equals(surahId) & t.ayahNo.equals(ayahNo),
+          ))
+        .getSingleOrNull();
+
+    return AyahSpark(
+      surahId: surahId,
+      ayahNo: ayahNo,
+      words: [
+        for (final w in words) AyahSparkWord(word: w, isKnown: isKnown(w)),
+      ],
+      banglaTranslation: translationRow?.banglaText ?? '',
+      surahNameBn: surah?.nameBn ?? '',
+      surahNo: surah?.surahNo ?? 0,
+    );
   }
 }
 

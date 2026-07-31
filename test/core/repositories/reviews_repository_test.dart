@@ -331,4 +331,71 @@ void main() {
       expect(await repo.getLearnedOccurrenceSum(wordsRepo), 0);
     });
   });
+
+  group('getGardenPreview', () {
+    test('all 3 states classified correctly', () async {
+      // wilting: overdue by 2 days.
+      await repo.recordInitialLearning('w:1', InitialConfidence.hard,
+          now: now.subtract(const Duration(days: 2, minutes: 10)));
+      // fading: due in 5 hours (within the 24h window).
+      await repo.recordInitialLearning('w:2', InitialConfidence.okay,
+          now: now.subtract(const Duration(hours: 19)));
+      // healthy: due in 3 days.
+      await repo.recordInitialLearning('w:3', InitialConfidence.easy,
+          now: now);
+
+      final preview = await repo.getGardenPreview(now: now);
+
+      expect(preview.states, ['wilting', 'fading', 'healthy']);
+      expect(preview.totalNeedingCare, 1);
+    });
+
+    test('totalNeedingCare counts ALL overdue reviews, even beyond the '
+        'sample limit', () async {
+      // 8 overdue words, but limit defaults to 5.
+      for (var i = 1; i <= 8; i++) {
+        await repo.recordInitialLearning('w:$i', InitialConfidence.hard,
+            now: now.subtract(Duration(days: 1, minutes: i)));
+      }
+
+      final preview = await repo.getGardenPreview(now: now);
+
+      expect(preview.states, hasLength(5),
+          reason: 'sample is capped at the default limit');
+      expect(preview.states.every((s) => s == 'wilting'), isTrue);
+      expect(preview.totalNeedingCare, 8,
+          reason: 'the count must reflect all 8, not just the 5 sampled');
+    });
+
+    test('custom limit is respected', () async {
+      for (var i = 1; i <= 4; i++) {
+        await repo.recordInitialLearning('w:$i', InitialConfidence.hard,
+            now: now.subtract(Duration(days: 1, minutes: i)));
+      }
+      final preview = await repo.getGardenPreview(limit: 2, now: now);
+      expect(preview.states, hasLength(2));
+      expect(preview.totalNeedingCare, 4);
+    });
+
+    test('empty reviews table → empty states, zero needing care', () async {
+      final preview = await repo.getGardenPreview(now: now);
+      expect(preview.states, isEmpty);
+      expect(preview.totalNeedingCare, 0);
+    });
+
+    test('oldest/most-overdue sorts first in the sample', () async {
+      await repo.recordInitialLearning('w:1', InitialConfidence.hard,
+          now: now.subtract(const Duration(days: 1, minutes: 5)));
+      await repo.recordInitialLearning('w:2', InitialConfidence.hard,
+          now: now.subtract(const Duration(days: 3)));
+
+      final due = await (repo.getGardenPreview(now: now));
+      // w:2 (3 days overdue) is more overdue than w:1 (1 day) — its
+      // nextDueAt is earlier, so it must come first.
+      expect(due.states, ['wilting', 'wilting']); // both wilting; order
+      // checked via the repository's own due-ordering query directly:
+      final ordered = await repo.getDueReviews(now);
+      expect(ordered.map((r) => r.wordRef).toList(), ['w:2', 'w:1']);
+    });
+  });
 }

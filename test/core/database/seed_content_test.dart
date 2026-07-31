@@ -1,6 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
+import 'package:noor/core/database/seeds/seed_ayah_translations.dart';
 import 'package:noor/core/database/seeds/seed_ayahs.dart';
 import 'package:noor/core/database/seeds/seed_names99.dart';
 import 'package:noor/core/database/seeds/seed_refrain_groups.dart';
@@ -24,6 +25,7 @@ Future<AppDatabase> seedFreshDatabase() async {
     batch.insertAll(db.surahs, seedSurahs);
     batch.insertAll(db.refrains, seedRefrains);
     batch.insertAll(db.surahWords, seedSurahWords);
+    batch.insertAll(db.ayahTranslations, seedAyahTranslations);
     batch.insertAll(db.exampleAyahs, seedAyahs);
     batch.insertAll(db.names99, seedNames99);
   });
@@ -125,6 +127,40 @@ void main() {
     expect(ayahs, hasLength(13));
     expect(ayahs.every((a) => a.arabicText != null), isTrue);
     expect(ayahs.every((a) => a.banglaTranslation != null), isTrue);
+  });
+
+  test('17 ayah translations seeded, matching each surah\'s ayatCount',
+      () async {
+    final translations = await db.select(db.ayahTranslations).get();
+    expect(translations, hasLength(17));
+
+    final surahs = await db.select(db.surahs).get();
+    for (final surah in surahs) {
+      final count =
+          translations.where((t) => t.surahId == surah.id).length;
+      expect(count, surah.ayatCount,
+          reason: 'ayah_translations count must match surahs.ayatCount '
+              'for surah ${surah.surahNo}');
+    }
+
+    // Spot checks against the source file, exact text.
+    Future<String> textFor(int surahNo, int ayahNo) async {
+      final surah = surahs.firstWhere((s) => s.surahNo == surahNo);
+      return translations
+          .firstWhere((t) => t.surahId == surah.id && t.ayahNo == ayahNo)
+          .banglaText;
+    }
+
+    expect(await textFor(112, 1), 'বলুন, তিনি আল্লাহ, এক।'); // Al-Ikhlas 1
+    expect(
+      await textFor(103, 2), // Al-'Asr 2
+      'নিশ্চয়ই মানুষ ক্ষতির মধ্যে রয়েছে।',
+    );
+    expect(
+      await textFor(106, 4), // Quraysh 4
+      'যিনি তাদের ক্ষুধার্ত অবস্থায় আহার দিয়েছেন এবং ভীতির মধ্যে '
+      'নিরাপত্তা দিয়েছেন।',
+    );
   });
 
   test('99 names, ~25 verified with a real occurrence count, As-Sabur '
