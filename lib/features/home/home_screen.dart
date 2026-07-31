@@ -1,24 +1,198 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
+import '../../core/utils/bn_digits.dart';
+import 'home_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+/// Brightness-derived color roles for this screen. AppTextStyles bakes in
+/// light-mode colors by default (see its doc comment), so dark-mode
+/// correctness here means explicitly overriding with `.colored(...)` at
+/// each use site — there is no dark-aware style constant to fall back on.
+class _Palette {
+  const _Palette(this.isDark);
+
+  final bool isDark;
+
+  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
+  Color get greetingText => isDark ? AppColors.darkTextPri : AppColors.ink;
+  Color get gearIcon => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
+  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
+  Color get cardBorder =>
+      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
+  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
+  Color get track => isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
+  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
+}
+
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
+  static const _zeroSummary = HomeSummary(
+    streakDays: 0,
+    coveragePercent: 0,
+    learnedOccurrences: 0,
+  );
+
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.parchment,
-      body: Center(
-        child: Text(
-          'হোম — শীঘ্রই আসছে',
-          style: TextStyle(
-            fontFamily: 'NotoSansBengali',
-            fontSize: 16,
-            color: AppColors.inkSoft,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final summaryAsync = ref.watch(homeSummaryProvider);
+
+    // Design spec: loading (and error) states show the card with 0/0
+    // values rather than a spinner, so the layout never jumps once real
+    // data arrives — the progress bar's own animation then carries the
+    // 0→coverage% motion.
+    final summary = summaryAsync.when(
+      data: (value) => value,
+      loading: () => _zeroSummary,
+      error: (error, stackTrace) => _zeroSummary,
+    );
+
+    return Scaffold(
+      backgroundColor: palette.pageBg,
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GreetingRow(palette: palette),
+              const SizedBox(height: 16),
+              _StreakCoverageCard(palette: palette, summary: summary),
+
+              // H2 (Today's Lesson card) goes here — future chunk.
+              // H3 (garden preview strip + Daily Ayah Spark) goes here —
+              // future chunk.
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _GreetingRow extends StatelessWidget {
+  const _GreetingRow({required this.palette});
+
+  final _Palette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          S.greeting,
+          style: AppTextStyles.bnSubheading.colored(palette.greetingText),
+        ),
+        Icon(
+          Icons.settings_outlined,
+          size: 24,
+          color: palette.gearIcon,
+        ),
+      ],
+    );
+  }
+}
+
+class _StreakCoverageCard extends StatelessWidget {
+  const _StreakCoverageCard({required this.palette, required this.summary});
+
+  final _Palette palette;
+  final HomeSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: palette.cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: palette.cardBorder, width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.local_fire_department,
+                size: 20,
+                color: palette.gold,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${S.streakLabel}: ${toBn(summary.streakDays)} ${S.daysUnit}',
+                style: AppTextStyles.bnSubheading.colored(palette.gold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _CoverageBar(
+                  palette: palette,
+                  targetPercent: summary.coveragePercent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '${toBn(summary.coveragePercent, decimals: 0)}%',
+                style: AppTextStyles.uiLabel
+                    .weighted(FontWeight.bold)
+                    .colored(palette.gold),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '${S.coveragePrefix} ${toBnFormatted(summary.learnedOccurrences)} '
+            '${S.coverageSuffix}',
+            style: AppTextStyles.bnCaption.colored(palette.caption),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CoverageBar extends StatelessWidget {
+  const _CoverageBar({required this.palette, required this.targetPercent});
+
+  final _Palette palette;
+  final double targetPercent;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: targetPercent),
+      duration: const Duration(milliseconds: 900),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) {
+        return Container(
+          height: 10,
+          decoration: BoxDecoration(
+            color: palette.track,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: FractionallySizedBox(
+            alignment: Alignment.centerLeft,
+            widthFactor: (value / 100).clamp(0.0, 1.0),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.gold, AppColors.goldLight],
+                ),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

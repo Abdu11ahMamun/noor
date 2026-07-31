@@ -19,7 +19,7 @@ class S {
   static const onboardingCta = 'শুরু করি →';
 
   // ─── Home ─────────────────────────────────────────
-  static const greeting = 'আসসালামু আলাইকুম';
+  static const greeting = 'আসসালামু আলাইকুম ☾';
   static const streakLabel = 'ধারাবাহিকতা';
   static const daysUnit = 'দিন';
   static const coveragePrefix = 'কুরআনের';

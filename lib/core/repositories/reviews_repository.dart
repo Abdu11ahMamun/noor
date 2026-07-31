@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
+import 'words_repository.dart';
 
 /// How the user rated a word right after first learning it (flashcard
 /// stage 5: কঠিন / মোটামুটি / সহজ). Sets the STARTING bucket only.
@@ -156,6 +157,27 @@ class ReviewsRepository {
   Future<Set<String>> getAllReviewedRefs() async {
     final rows = await _db.select(_db.reviews).get();
     return rows.map((r) => r.wordRef).toSet();
+  }
+
+  /// Sum of `occurrenceCount` for every word "learned" for coverage
+  /// purposes — bucket >= 2 (bucket 1 is brand-new/just-lapsed, not yet
+  /// counted). Only `w:<id>` refs count toward Quran word coverage;
+  /// refrains (`r:`) and names (`n:`) are skipped. Used by the home
+  /// screen's coverage meter (TRACKER C.3).
+  Future<int> getLearnedOccurrenceSum(WordsRepository wordsRepo) async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    var sum = 0;
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      final id = int.tryParse(row.wordRef.substring(2));
+      if (id == null) continue;
+      final word = await wordsRepo.getWordById(id);
+      if (word != null) sum += word.occurrenceCount;
+    }
+    return sum;
   }
 }
 

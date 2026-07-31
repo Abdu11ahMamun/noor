@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
+import 'package:noor/core/repositories/words_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -251,6 +252,83 @@ void main() {
     test('empty table → empty queue and zero count', () async {
       expect(await repo.getDueReviews(now), isEmpty);
       expect(await repo.getReviewQueueCount(now: now), 0);
+    });
+  });
+
+  group('getLearnedOccurrenceSum', () {
+    late WordsRepository wordsRepo;
+
+    setUp(() async {
+      wordsRepo = WordsRepository(db);
+      await db.batch((b) {
+        b.insertAll(db.words, [
+          WordsCompanion.insert(
+            arabic: 'ا',
+            transliteration: 'one',
+            banglaMeaning: 'এক',
+            englishMeaning: 'one',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 100,
+            dayNumber: 1,
+            orderInDay: 1,
+          ),
+          WordsCompanion.insert(
+            arabic: 'ب',
+            transliteration: 'two',
+            banglaMeaning: 'দুই',
+            englishMeaning: 'two',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 200,
+            dayNumber: 1,
+            orderInDay: 2,
+          ),
+          WordsCompanion.insert(
+            arabic: 'ج',
+            transliteration: 'three',
+            banglaMeaning: 'তিন',
+            englishMeaning: 'three',
+            wordType: 'বিশেষ্য',
+            occurrenceCount: 300,
+            dayNumber: 1,
+            orderInDay: 3,
+          ),
+        ]);
+      });
+    });
+
+    test('only counts bucket >= 2 words\' occurrence counts', () async {
+      final words = await wordsRepo.getAllWords();
+      // word[0] → bucket 1 (hard), word[1] → bucket 2 (okay),
+      // word[2] → bucket 3 (easy).
+      await repo.recordInitialLearning(
+          'w:${words[0].id}', InitialConfidence.hard,
+          now: now);
+      await repo.recordInitialLearning(
+          'w:${words[1].id}', InitialConfidence.okay,
+          now: now);
+      await repo.recordInitialLearning(
+          'w:${words[2].id}', InitialConfidence.easy,
+          now: now);
+
+      final sum = await repo.getLearnedOccurrenceSum(wordsRepo);
+      expect(sum, 500, reason: '200 (bucket 2) + 300 (bucket 3), not 100');
+    });
+
+    test('ignores non-"w:" refs (refrains/names)', () async {
+      final words = await wordsRepo.getAllWords();
+      await repo.recordInitialLearning(
+          'w:${words[0].id}', InitialConfidence.okay,
+          now: now);
+      await repo.recordInitialLearning('r:1', InitialConfidence.easy,
+          now: now);
+      await repo.recordInitialLearning('n:1', InitialConfidence.easy,
+          now: now);
+
+      expect(await repo.getLearnedOccurrenceSum(wordsRepo), 100);
+    });
+
+    test('empty reviews table → zero', () async {
+      expect(await repo.getLearnedOccurrenceSum(wordsRepo), 0);
     });
   });
 }
