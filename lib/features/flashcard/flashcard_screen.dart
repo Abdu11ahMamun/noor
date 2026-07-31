@@ -2,19 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/app_database.dart';
-import '../../core/database/database_provider.dart';
-import '../../core/database/repositories.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/reviews_repository.dart';
+import '../../core/repositories/words_repository.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
-import '../home/home_screen.dart';
 
 const _placeholderAyah = 'قُلْ هُوَ اللَّهُ أَحَدٌ';
 
 final _dayWordsProvider = FutureProvider.autoDispose<List<Word>>((ref) {
-  final db = ref.watch(databaseProvider);
-  return getWordsForDay(db, 1);
+  return ref.watch(wordsRepositoryProvider).getWordsForDay(1);
 });
 
 class FlashcardScreen extends ConsumerStatefulWidget {
@@ -50,9 +49,14 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     }
   }
 
-  Future<void> _onConfidence(Word word, int bucket, int wordCount) async {
-    final db = ref.read(databaseProvider);
-    await recordReview(db, wordRef: 'word_${word.id}', bucket: bucket);
+  Future<void> _onConfidence(
+    Word word,
+    InitialConfidence confidence,
+    int wordCount,
+  ) async {
+    await ref
+        .read(reviewsRepositoryProvider)
+        .recordInitialLearning('w:${word.id}', confidence);
     if (!mounted) return;
 
     if (_wordIndex + 1 >= wordCount) {
@@ -361,7 +365,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             child: _ConfidenceButton(
               label: S.hard,
               color: AppColors.rubric,
-              onTap: () => _onConfidence(word, 1, wordCount),
+              onTap: () =>
+                  _onConfidence(word, InitialConfidence.hard, wordCount),
             ),
           ),
           const SizedBox(width: 10),
@@ -369,7 +374,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             child: _ConfidenceButton(
               label: S.okay,
               color: AppColors.gold,
-              onTap: () => _onConfidence(word, 2, wordCount),
+              onTap: () =>
+                  _onConfidence(word, InitialConfidence.okay, wordCount),
             ),
           ),
           const SizedBox(width: 10),
@@ -377,7 +383,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             child: _ConfidenceButton(
               label: S.easy,
               color: AppColors.sage,
-              onTap: () => _onConfidence(word, 3, wordCount),
+              onTap: () =>
+                  _onConfidence(word, InitialConfidence.easy, wordCount),
             ),
           ),
         ],
@@ -401,9 +408,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const HomeScreen()),
-                ),
+                onPressed: () => Navigator.of(context)
+                    .pushReplacementNamed(AppRoutes.home),
                 child: Text(S.goHome),
               ),
             ),

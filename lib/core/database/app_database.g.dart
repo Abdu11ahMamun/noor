@@ -3850,6 +3850,953 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $BadgesEarnedTable extends BadgesEarned
+    with TableInfo<$BadgesEarnedTable, BadgeEarned> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BadgesEarnedTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _badgeIdMeta =
+      const VerificationMeta('badgeId');
+  @override
+  late final GeneratedColumn<String> badgeId = GeneratedColumn<String>(
+      'badge_id', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _earnedAtMeta =
+      const VerificationMeta('earnedAt');
+  @override
+  late final GeneratedColumn<DateTime> earnedAt = GeneratedColumn<DateTime>(
+      'earned_at', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [badgeId, earnedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'badges_earned';
+  @override
+  VerificationContext validateIntegrity(Insertable<BadgeEarned> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('badge_id')) {
+      context.handle(_badgeIdMeta,
+          badgeId.isAcceptableOrUnknown(data['badge_id']!, _badgeIdMeta));
+    } else if (isInserting) {
+      context.missing(_badgeIdMeta);
+    }
+    if (data.containsKey('earned_at')) {
+      context.handle(_earnedAtMeta,
+          earnedAt.isAcceptableOrUnknown(data['earned_at']!, _earnedAtMeta));
+    } else if (isInserting) {
+      context.missing(_earnedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {badgeId};
+  @override
+  BadgeEarned map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BadgeEarned(
+      badgeId: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}badge_id'])!,
+      earnedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}earned_at'])!,
+    );
+  }
+
+  @override
+  $BadgesEarnedTable createAlias(String alias) {
+    return $BadgesEarnedTable(attachedDatabase, alias);
+  }
+}
+
+class BadgeEarned extends DataClass implements Insertable<BadgeEarned> {
+  final String badgeId;
+  final DateTime earnedAt;
+  const BadgeEarned({required this.badgeId, required this.earnedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['badge_id'] = Variable<String>(badgeId);
+    map['earned_at'] = Variable<DateTime>(earnedAt);
+    return map;
+  }
+
+  BadgesEarnedCompanion toCompanion(bool nullToAbsent) {
+    return BadgesEarnedCompanion(
+      badgeId: Value(badgeId),
+      earnedAt: Value(earnedAt),
+    );
+  }
+
+  factory BadgeEarned.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BadgeEarned(
+      badgeId: serializer.fromJson<String>(json['badgeId']),
+      earnedAt: serializer.fromJson<DateTime>(json['earnedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'badgeId': serializer.toJson<String>(badgeId),
+      'earnedAt': serializer.toJson<DateTime>(earnedAt),
+    };
+  }
+
+  BadgeEarned copyWith({String? badgeId, DateTime? earnedAt}) => BadgeEarned(
+        badgeId: badgeId ?? this.badgeId,
+        earnedAt: earnedAt ?? this.earnedAt,
+      );
+  BadgeEarned copyWithCompanion(BadgesEarnedCompanion data) {
+    return BadgeEarned(
+      badgeId: data.badgeId.present ? data.badgeId.value : this.badgeId,
+      earnedAt: data.earnedAt.present ? data.earnedAt.value : this.earnedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BadgeEarned(')
+          ..write('badgeId: $badgeId, ')
+          ..write('earnedAt: $earnedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(badgeId, earnedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BadgeEarned &&
+          other.badgeId == this.badgeId &&
+          other.earnedAt == this.earnedAt);
+}
+
+class BadgesEarnedCompanion extends UpdateCompanion<BadgeEarned> {
+  final Value<String> badgeId;
+  final Value<DateTime> earnedAt;
+  final Value<int> rowid;
+  const BadgesEarnedCompanion({
+    this.badgeId = const Value.absent(),
+    this.earnedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BadgesEarnedCompanion.insert({
+    required String badgeId,
+    required DateTime earnedAt,
+    this.rowid = const Value.absent(),
+  })  : badgeId = Value(badgeId),
+        earnedAt = Value(earnedAt);
+  static Insertable<BadgeEarned> custom({
+    Expression<String>? badgeId,
+    Expression<DateTime>? earnedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (badgeId != null) 'badge_id': badgeId,
+      if (earnedAt != null) 'earned_at': earnedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BadgesEarnedCompanion copyWith(
+      {Value<String>? badgeId, Value<DateTime>? earnedAt, Value<int>? rowid}) {
+    return BadgesEarnedCompanion(
+      badgeId: badgeId ?? this.badgeId,
+      earnedAt: earnedAt ?? this.earnedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (badgeId.present) {
+      map['badge_id'] = Variable<String>(badgeId.value);
+    }
+    if (earnedAt.present) {
+      map['earned_at'] = Variable<DateTime>(earnedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BadgesEarnedCompanion(')
+          ..write('badgeId: $badgeId, ')
+          ..write('earnedAt: $earnedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DailyPuzzleLogTable extends DailyPuzzleLog
+    with TableInfo<$DailyPuzzleLogTable, DailyPuzzleLogEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DailyPuzzleLogTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+      'date', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _completedMeta =
+      const VerificationMeta('completed');
+  @override
+  late final GeneratedColumn<bool> completed = GeneratedColumn<bool>(
+      'completed', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("completed" IN (0, 1))'));
+  static const VerificationMeta _streakAfterMeta =
+      const VerificationMeta('streakAfter');
+  @override
+  late final GeneratedColumn<int> streakAfter = GeneratedColumn<int>(
+      'streak_after', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [date, completed, streakAfter];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'daily_puzzle_log';
+  @override
+  VerificationContext validateIntegrity(
+      Insertable<DailyPuzzleLogEntry> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('date')) {
+      context.handle(
+          _dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('completed')) {
+      context.handle(_completedMeta,
+          completed.isAcceptableOrUnknown(data['completed']!, _completedMeta));
+    } else if (isInserting) {
+      context.missing(_completedMeta);
+    }
+    if (data.containsKey('streak_after')) {
+      context.handle(
+          _streakAfterMeta,
+          streakAfter.isAcceptableOrUnknown(
+              data['streak_after']!, _streakAfterMeta));
+    } else if (isInserting) {
+      context.missing(_streakAfterMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {date};
+  @override
+  DailyPuzzleLogEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DailyPuzzleLogEntry(
+      date: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}date'])!,
+      completed: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}completed'])!,
+      streakAfter: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}streak_after'])!,
+    );
+  }
+
+  @override
+  $DailyPuzzleLogTable createAlias(String alias) {
+    return $DailyPuzzleLogTable(attachedDatabase, alias);
+  }
+}
+
+class DailyPuzzleLogEntry extends DataClass
+    implements Insertable<DailyPuzzleLogEntry> {
+  /// ISO-8601 calendar date, e.g. '2026-07-11'.
+  final String date;
+  final bool completed;
+  final int streakAfter;
+  const DailyPuzzleLogEntry(
+      {required this.date, required this.completed, required this.streakAfter});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['date'] = Variable<String>(date);
+    map['completed'] = Variable<bool>(completed);
+    map['streak_after'] = Variable<int>(streakAfter);
+    return map;
+  }
+
+  DailyPuzzleLogCompanion toCompanion(bool nullToAbsent) {
+    return DailyPuzzleLogCompanion(
+      date: Value(date),
+      completed: Value(completed),
+      streakAfter: Value(streakAfter),
+    );
+  }
+
+  factory DailyPuzzleLogEntry.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DailyPuzzleLogEntry(
+      date: serializer.fromJson<String>(json['date']),
+      completed: serializer.fromJson<bool>(json['completed']),
+      streakAfter: serializer.fromJson<int>(json['streakAfter']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'date': serializer.toJson<String>(date),
+      'completed': serializer.toJson<bool>(completed),
+      'streakAfter': serializer.toJson<int>(streakAfter),
+    };
+  }
+
+  DailyPuzzleLogEntry copyWith(
+          {String? date, bool? completed, int? streakAfter}) =>
+      DailyPuzzleLogEntry(
+        date: date ?? this.date,
+        completed: completed ?? this.completed,
+        streakAfter: streakAfter ?? this.streakAfter,
+      );
+  DailyPuzzleLogEntry copyWithCompanion(DailyPuzzleLogCompanion data) {
+    return DailyPuzzleLogEntry(
+      date: data.date.present ? data.date.value : this.date,
+      completed: data.completed.present ? data.completed.value : this.completed,
+      streakAfter:
+          data.streakAfter.present ? data.streakAfter.value : this.streakAfter,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyPuzzleLogEntry(')
+          ..write('date: $date, ')
+          ..write('completed: $completed, ')
+          ..write('streakAfter: $streakAfter')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(date, completed, streakAfter);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DailyPuzzleLogEntry &&
+          other.date == this.date &&
+          other.completed == this.completed &&
+          other.streakAfter == this.streakAfter);
+}
+
+class DailyPuzzleLogCompanion extends UpdateCompanion<DailyPuzzleLogEntry> {
+  final Value<String> date;
+  final Value<bool> completed;
+  final Value<int> streakAfter;
+  final Value<int> rowid;
+  const DailyPuzzleLogCompanion({
+    this.date = const Value.absent(),
+    this.completed = const Value.absent(),
+    this.streakAfter = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DailyPuzzleLogCompanion.insert({
+    required String date,
+    required bool completed,
+    required int streakAfter,
+    this.rowid = const Value.absent(),
+  })  : date = Value(date),
+        completed = Value(completed),
+        streakAfter = Value(streakAfter);
+  static Insertable<DailyPuzzleLogEntry> custom({
+    Expression<String>? date,
+    Expression<bool>? completed,
+    Expression<int>? streakAfter,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (date != null) 'date': date,
+      if (completed != null) 'completed': completed,
+      if (streakAfter != null) 'streak_after': streakAfter,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DailyPuzzleLogCompanion copyWith(
+      {Value<String>? date,
+      Value<bool>? completed,
+      Value<int>? streakAfter,
+      Value<int>? rowid}) {
+    return DailyPuzzleLogCompanion(
+      date: date ?? this.date,
+      completed: completed ?? this.completed,
+      streakAfter: streakAfter ?? this.streakAfter,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (completed.present) {
+      map['completed'] = Variable<bool>(completed.value);
+    }
+    if (streakAfter.present) {
+      map['streak_after'] = Variable<int>(streakAfter.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DailyPuzzleLogCompanion(')
+          ..write('date: $date, ')
+          ..write('completed: $completed, ')
+          ..write('streakAfter: $streakAfter, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TasbihSessionsTable extends TasbihSessions
+    with TableInfo<$TasbihSessionsTable, TasbihSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TasbihSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<DateTime> date = GeneratedColumn<DateTime>(
+      'date', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _countMeta = const VerificationMeta('count');
+  @override
+  late final GeneratedColumn<int> count = GeneratedColumn<int>(
+      'count', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _durationSecondsMeta =
+      const VerificationMeta('durationSeconds');
+  @override
+  late final GeneratedColumn<int> durationSeconds = GeneratedColumn<int>(
+      'duration_seconds', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, date, count, durationSeconds];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tasbih_sessions';
+  @override
+  VerificationContext validateIntegrity(Insertable<TasbihSession> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+          _dateMeta, date.isAcceptableOrUnknown(data['date']!, _dateMeta));
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('count')) {
+      context.handle(
+          _countMeta, count.isAcceptableOrUnknown(data['count']!, _countMeta));
+    } else if (isInserting) {
+      context.missing(_countMeta);
+    }
+    if (data.containsKey('duration_seconds')) {
+      context.handle(
+          _durationSecondsMeta,
+          durationSeconds.isAcceptableOrUnknown(
+              data['duration_seconds']!, _durationSecondsMeta));
+    } else if (isInserting) {
+      context.missing(_durationSecondsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TasbihSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TasbihSession(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      date: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}date'])!,
+      count: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}count'])!,
+      durationSeconds: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}duration_seconds'])!,
+    );
+  }
+
+  @override
+  $TasbihSessionsTable createAlias(String alias) {
+    return $TasbihSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class TasbihSession extends DataClass implements Insertable<TasbihSession> {
+  final int id;
+  final DateTime date;
+  final int count;
+  final int durationSeconds;
+  const TasbihSession(
+      {required this.id,
+      required this.date,
+      required this.count,
+      required this.durationSeconds});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['date'] = Variable<DateTime>(date);
+    map['count'] = Variable<int>(count);
+    map['duration_seconds'] = Variable<int>(durationSeconds);
+    return map;
+  }
+
+  TasbihSessionsCompanion toCompanion(bool nullToAbsent) {
+    return TasbihSessionsCompanion(
+      id: Value(id),
+      date: Value(date),
+      count: Value(count),
+      durationSeconds: Value(durationSeconds),
+    );
+  }
+
+  factory TasbihSession.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TasbihSession(
+      id: serializer.fromJson<int>(json['id']),
+      date: serializer.fromJson<DateTime>(json['date']),
+      count: serializer.fromJson<int>(json['count']),
+      durationSeconds: serializer.fromJson<int>(json['durationSeconds']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'date': serializer.toJson<DateTime>(date),
+      'count': serializer.toJson<int>(count),
+      'durationSeconds': serializer.toJson<int>(durationSeconds),
+    };
+  }
+
+  TasbihSession copyWith(
+          {int? id, DateTime? date, int? count, int? durationSeconds}) =>
+      TasbihSession(
+        id: id ?? this.id,
+        date: date ?? this.date,
+        count: count ?? this.count,
+        durationSeconds: durationSeconds ?? this.durationSeconds,
+      );
+  TasbihSession copyWithCompanion(TasbihSessionsCompanion data) {
+    return TasbihSession(
+      id: data.id.present ? data.id.value : this.id,
+      date: data.date.present ? data.date.value : this.date,
+      count: data.count.present ? data.count.value : this.count,
+      durationSeconds: data.durationSeconds.present
+          ? data.durationSeconds.value
+          : this.durationSeconds,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasbihSession(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('count: $count, ')
+          ..write('durationSeconds: $durationSeconds')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, date, count, durationSeconds);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TasbihSession &&
+          other.id == this.id &&
+          other.date == this.date &&
+          other.count == this.count &&
+          other.durationSeconds == this.durationSeconds);
+}
+
+class TasbihSessionsCompanion extends UpdateCompanion<TasbihSession> {
+  final Value<int> id;
+  final Value<DateTime> date;
+  final Value<int> count;
+  final Value<int> durationSeconds;
+  const TasbihSessionsCompanion({
+    this.id = const Value.absent(),
+    this.date = const Value.absent(),
+    this.count = const Value.absent(),
+    this.durationSeconds = const Value.absent(),
+  });
+  TasbihSessionsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime date,
+    required int count,
+    required int durationSeconds,
+  })  : date = Value(date),
+        count = Value(count),
+        durationSeconds = Value(durationSeconds);
+  static Insertable<TasbihSession> custom({
+    Expression<int>? id,
+    Expression<DateTime>? date,
+    Expression<int>? count,
+    Expression<int>? durationSeconds,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (date != null) 'date': date,
+      if (count != null) 'count': count,
+      if (durationSeconds != null) 'duration_seconds': durationSeconds,
+    });
+  }
+
+  TasbihSessionsCompanion copyWith(
+      {Value<int>? id,
+      Value<DateTime>? date,
+      Value<int>? count,
+      Value<int>? durationSeconds}) {
+    return TasbihSessionsCompanion(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      count: count ?? this.count,
+      durationSeconds: durationSeconds ?? this.durationSeconds,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<DateTime>(date.value);
+    }
+    if (count.present) {
+      map['count'] = Variable<int>(count.value);
+    }
+    if (durationSeconds.present) {
+      map['duration_seconds'] = Variable<int>(durationSeconds.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasbihSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('date: $date, ')
+          ..write('count: $count, ')
+          ..write('durationSeconds: $durationSeconds')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RefrainGroupsTable extends RefrainGroups
+    with TableInfo<$RefrainGroupsTable, RefrainGroup> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RefrainGroupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _titleBnMeta =
+      const VerificationMeta('titleBn');
+  @override
+  late final GeneratedColumn<String> titleBn = GeneratedColumn<String>(
+      'title_bn', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+      'icon', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _sortMeta = const VerificationMeta('sort');
+  @override
+  late final GeneratedColumn<int> sort = GeneratedColumn<int>(
+      'sort', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [id, titleBn, icon, sort];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'refrain_groups';
+  @override
+  VerificationContext validateIntegrity(Insertable<RefrainGroup> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('title_bn')) {
+      context.handle(_titleBnMeta,
+          titleBn.isAcceptableOrUnknown(data['title_bn']!, _titleBnMeta));
+    } else if (isInserting) {
+      context.missing(_titleBnMeta);
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+          _iconMeta, icon.isAcceptableOrUnknown(data['icon']!, _iconMeta));
+    } else if (isInserting) {
+      context.missing(_iconMeta);
+    }
+    if (data.containsKey('sort')) {
+      context.handle(
+          _sortMeta, sort.isAcceptableOrUnknown(data['sort']!, _sortMeta));
+    } else if (isInserting) {
+      context.missing(_sortMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  RefrainGroup map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RefrainGroup(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      titleBn: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}title_bn'])!,
+      icon: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}icon'])!,
+      sort: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}sort'])!,
+    );
+  }
+
+  @override
+  $RefrainGroupsTable createAlias(String alias) {
+    return $RefrainGroupsTable(attachedDatabase, alias);
+  }
+}
+
+class RefrainGroup extends DataClass implements Insertable<RefrainGroup> {
+  final int id;
+  final String titleBn;
+  final String icon;
+  final int sort;
+  const RefrainGroup(
+      {required this.id,
+      required this.titleBn,
+      required this.icon,
+      required this.sort});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['title_bn'] = Variable<String>(titleBn);
+    map['icon'] = Variable<String>(icon);
+    map['sort'] = Variable<int>(sort);
+    return map;
+  }
+
+  RefrainGroupsCompanion toCompanion(bool nullToAbsent) {
+    return RefrainGroupsCompanion(
+      id: Value(id),
+      titleBn: Value(titleBn),
+      icon: Value(icon),
+      sort: Value(sort),
+    );
+  }
+
+  factory RefrainGroup.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RefrainGroup(
+      id: serializer.fromJson<int>(json['id']),
+      titleBn: serializer.fromJson<String>(json['titleBn']),
+      icon: serializer.fromJson<String>(json['icon']),
+      sort: serializer.fromJson<int>(json['sort']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'titleBn': serializer.toJson<String>(titleBn),
+      'icon': serializer.toJson<String>(icon),
+      'sort': serializer.toJson<int>(sort),
+    };
+  }
+
+  RefrainGroup copyWith({int? id, String? titleBn, String? icon, int? sort}) =>
+      RefrainGroup(
+        id: id ?? this.id,
+        titleBn: titleBn ?? this.titleBn,
+        icon: icon ?? this.icon,
+        sort: sort ?? this.sort,
+      );
+  RefrainGroup copyWithCompanion(RefrainGroupsCompanion data) {
+    return RefrainGroup(
+      id: data.id.present ? data.id.value : this.id,
+      titleBn: data.titleBn.present ? data.titleBn.value : this.titleBn,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      sort: data.sort.present ? data.sort.value : this.sort,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RefrainGroup(')
+          ..write('id: $id, ')
+          ..write('titleBn: $titleBn, ')
+          ..write('icon: $icon, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, titleBn, icon, sort);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RefrainGroup &&
+          other.id == this.id &&
+          other.titleBn == this.titleBn &&
+          other.icon == this.icon &&
+          other.sort == this.sort);
+}
+
+class RefrainGroupsCompanion extends UpdateCompanion<RefrainGroup> {
+  final Value<int> id;
+  final Value<String> titleBn;
+  final Value<String> icon;
+  final Value<int> sort;
+  const RefrainGroupsCompanion({
+    this.id = const Value.absent(),
+    this.titleBn = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.sort = const Value.absent(),
+  });
+  RefrainGroupsCompanion.insert({
+    this.id = const Value.absent(),
+    required String titleBn,
+    required String icon,
+    required int sort,
+  })  : titleBn = Value(titleBn),
+        icon = Value(icon),
+        sort = Value(sort);
+  static Insertable<RefrainGroup> custom({
+    Expression<int>? id,
+    Expression<String>? titleBn,
+    Expression<String>? icon,
+    Expression<int>? sort,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (titleBn != null) 'title_bn': titleBn,
+      if (icon != null) 'icon': icon,
+      if (sort != null) 'sort': sort,
+    });
+  }
+
+  RefrainGroupsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? titleBn,
+      Value<String>? icon,
+      Value<int>? sort}) {
+    return RefrainGroupsCompanion(
+      id: id ?? this.id,
+      titleBn: titleBn ?? this.titleBn,
+      icon: icon ?? this.icon,
+      sort: sort ?? this.sort,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (titleBn.present) {
+      map['title_bn'] = Variable<String>(titleBn.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (sort.present) {
+      map['sort'] = Variable<int>(sort.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RefrainGroupsCompanion(')
+          ..write('id: $id, ')
+          ..write('titleBn: $titleBn, ')
+          ..write('icon: $icon, ')
+          ..write('sort: $sort')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3862,6 +4809,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ReviewsTable reviews = $ReviewsTable(this);
   late final $SessionsTable sessions = $SessionsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $BadgesEarnedTable badgesEarned = $BadgesEarnedTable(this);
+  late final $DailyPuzzleLogTable dailyPuzzleLog = $DailyPuzzleLogTable(this);
+  late final $TasbihSessionsTable tasbihSessions = $TasbihSessionsTable(this);
+  late final $RefrainGroupsTable refrainGroups = $RefrainGroupsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3875,7 +4826,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         surahWords,
         reviews,
         sessions,
-        settings
+        settings,
+        badgesEarned,
+        dailyPuzzleLog,
+        tasbihSessions,
+        refrainGroups
       ];
 }
 
@@ -6129,6 +7084,585 @@ typedef $$SettingsTableProcessedTableManager = ProcessedTableManager<
     (Setting, BaseReferences<_$AppDatabase, $SettingsTable, Setting>),
     Setting,
     PrefetchHooks Function()>;
+typedef $$BadgesEarnedTableCreateCompanionBuilder = BadgesEarnedCompanion
+    Function({
+  required String badgeId,
+  required DateTime earnedAt,
+  Value<int> rowid,
+});
+typedef $$BadgesEarnedTableUpdateCompanionBuilder = BadgesEarnedCompanion
+    Function({
+  Value<String> badgeId,
+  Value<DateTime> earnedAt,
+  Value<int> rowid,
+});
+
+class $$BadgesEarnedTableFilterComposer
+    extends Composer<_$AppDatabase, $BadgesEarnedTable> {
+  $$BadgesEarnedTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get badgeId => $composableBuilder(
+      column: $table.badgeId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get earnedAt => $composableBuilder(
+      column: $table.earnedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$BadgesEarnedTableOrderingComposer
+    extends Composer<_$AppDatabase, $BadgesEarnedTable> {
+  $$BadgesEarnedTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get badgeId => $composableBuilder(
+      column: $table.badgeId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get earnedAt => $composableBuilder(
+      column: $table.earnedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$BadgesEarnedTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BadgesEarnedTable> {
+  $$BadgesEarnedTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get badgeId =>
+      $composableBuilder(column: $table.badgeId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get earnedAt =>
+      $composableBuilder(column: $table.earnedAt, builder: (column) => column);
+}
+
+class $$BadgesEarnedTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $BadgesEarnedTable,
+    BadgeEarned,
+    $$BadgesEarnedTableFilterComposer,
+    $$BadgesEarnedTableOrderingComposer,
+    $$BadgesEarnedTableAnnotationComposer,
+    $$BadgesEarnedTableCreateCompanionBuilder,
+    $$BadgesEarnedTableUpdateCompanionBuilder,
+    (
+      BadgeEarned,
+      BaseReferences<_$AppDatabase, $BadgesEarnedTable, BadgeEarned>
+    ),
+    BadgeEarned,
+    PrefetchHooks Function()> {
+  $$BadgesEarnedTableTableManager(_$AppDatabase db, $BadgesEarnedTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BadgesEarnedTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BadgesEarnedTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BadgesEarnedTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> badgeId = const Value.absent(),
+            Value<DateTime> earnedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BadgesEarnedCompanion(
+            badgeId: badgeId,
+            earnedAt: earnedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String badgeId,
+            required DateTime earnedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              BadgesEarnedCompanion.insert(
+            badgeId: badgeId,
+            earnedAt: earnedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$BadgesEarnedTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $BadgesEarnedTable,
+    BadgeEarned,
+    $$BadgesEarnedTableFilterComposer,
+    $$BadgesEarnedTableOrderingComposer,
+    $$BadgesEarnedTableAnnotationComposer,
+    $$BadgesEarnedTableCreateCompanionBuilder,
+    $$BadgesEarnedTableUpdateCompanionBuilder,
+    (
+      BadgeEarned,
+      BaseReferences<_$AppDatabase, $BadgesEarnedTable, BadgeEarned>
+    ),
+    BadgeEarned,
+    PrefetchHooks Function()>;
+typedef $$DailyPuzzleLogTableCreateCompanionBuilder = DailyPuzzleLogCompanion
+    Function({
+  required String date,
+  required bool completed,
+  required int streakAfter,
+  Value<int> rowid,
+});
+typedef $$DailyPuzzleLogTableUpdateCompanionBuilder = DailyPuzzleLogCompanion
+    Function({
+  Value<String> date,
+  Value<bool> completed,
+  Value<int> streakAfter,
+  Value<int> rowid,
+});
+
+class $$DailyPuzzleLogTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyPuzzleLogTable> {
+  $$DailyPuzzleLogTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get completed => $composableBuilder(
+      column: $table.completed, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get streakAfter => $composableBuilder(
+      column: $table.streakAfter, builder: (column) => ColumnFilters(column));
+}
+
+class $$DailyPuzzleLogTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyPuzzleLogTable> {
+  $$DailyPuzzleLogTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get completed => $composableBuilder(
+      column: $table.completed, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get streakAfter => $composableBuilder(
+      column: $table.streakAfter, builder: (column) => ColumnOrderings(column));
+}
+
+class $$DailyPuzzleLogTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyPuzzleLogTable> {
+  $$DailyPuzzleLogTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<bool> get completed =>
+      $composableBuilder(column: $table.completed, builder: (column) => column);
+
+  GeneratedColumn<int> get streakAfter => $composableBuilder(
+      column: $table.streakAfter, builder: (column) => column);
+}
+
+class $$DailyPuzzleLogTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $DailyPuzzleLogTable,
+    DailyPuzzleLogEntry,
+    $$DailyPuzzleLogTableFilterComposer,
+    $$DailyPuzzleLogTableOrderingComposer,
+    $$DailyPuzzleLogTableAnnotationComposer,
+    $$DailyPuzzleLogTableCreateCompanionBuilder,
+    $$DailyPuzzleLogTableUpdateCompanionBuilder,
+    (
+      DailyPuzzleLogEntry,
+      BaseReferences<_$AppDatabase, $DailyPuzzleLogTable, DailyPuzzleLogEntry>
+    ),
+    DailyPuzzleLogEntry,
+    PrefetchHooks Function()> {
+  $$DailyPuzzleLogTableTableManager(
+      _$AppDatabase db, $DailyPuzzleLogTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyPuzzleLogTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyPuzzleLogTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyPuzzleLogTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> date = const Value.absent(),
+            Value<bool> completed = const Value.absent(),
+            Value<int> streakAfter = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              DailyPuzzleLogCompanion(
+            date: date,
+            completed: completed,
+            streakAfter: streakAfter,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String date,
+            required bool completed,
+            required int streakAfter,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              DailyPuzzleLogCompanion.insert(
+            date: date,
+            completed: completed,
+            streakAfter: streakAfter,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$DailyPuzzleLogTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $DailyPuzzleLogTable,
+    DailyPuzzleLogEntry,
+    $$DailyPuzzleLogTableFilterComposer,
+    $$DailyPuzzleLogTableOrderingComposer,
+    $$DailyPuzzleLogTableAnnotationComposer,
+    $$DailyPuzzleLogTableCreateCompanionBuilder,
+    $$DailyPuzzleLogTableUpdateCompanionBuilder,
+    (
+      DailyPuzzleLogEntry,
+      BaseReferences<_$AppDatabase, $DailyPuzzleLogTable, DailyPuzzleLogEntry>
+    ),
+    DailyPuzzleLogEntry,
+    PrefetchHooks Function()>;
+typedef $$TasbihSessionsTableCreateCompanionBuilder = TasbihSessionsCompanion
+    Function({
+  Value<int> id,
+  required DateTime date,
+  required int count,
+  required int durationSeconds,
+});
+typedef $$TasbihSessionsTableUpdateCompanionBuilder = TasbihSessionsCompanion
+    Function({
+  Value<int> id,
+  Value<DateTime> date,
+  Value<int> count,
+  Value<int> durationSeconds,
+});
+
+class $$TasbihSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $TasbihSessionsTable> {
+  $$TasbihSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get count => $composableBuilder(
+      column: $table.count, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds,
+      builder: (column) => ColumnFilters(column));
+}
+
+class $$TasbihSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TasbihSessionsTable> {
+  $$TasbihSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get date => $composableBuilder(
+      column: $table.date, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get count => $composableBuilder(
+      column: $table.count, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds,
+      builder: (column) => ColumnOrderings(column));
+}
+
+class $$TasbihSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TasbihSessionsTable> {
+  $$TasbihSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<int> get count =>
+      $composableBuilder(column: $table.count, builder: (column) => column);
+
+  GeneratedColumn<int> get durationSeconds => $composableBuilder(
+      column: $table.durationSeconds, builder: (column) => column);
+}
+
+class $$TasbihSessionsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $TasbihSessionsTable,
+    TasbihSession,
+    $$TasbihSessionsTableFilterComposer,
+    $$TasbihSessionsTableOrderingComposer,
+    $$TasbihSessionsTableAnnotationComposer,
+    $$TasbihSessionsTableCreateCompanionBuilder,
+    $$TasbihSessionsTableUpdateCompanionBuilder,
+    (
+      TasbihSession,
+      BaseReferences<_$AppDatabase, $TasbihSessionsTable, TasbihSession>
+    ),
+    TasbihSession,
+    PrefetchHooks Function()> {
+  $$TasbihSessionsTableTableManager(
+      _$AppDatabase db, $TasbihSessionsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TasbihSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TasbihSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TasbihSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<DateTime> date = const Value.absent(),
+            Value<int> count = const Value.absent(),
+            Value<int> durationSeconds = const Value.absent(),
+          }) =>
+              TasbihSessionsCompanion(
+            id: id,
+            date: date,
+            count: count,
+            durationSeconds: durationSeconds,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required DateTime date,
+            required int count,
+            required int durationSeconds,
+          }) =>
+              TasbihSessionsCompanion.insert(
+            id: id,
+            date: date,
+            count: count,
+            durationSeconds: durationSeconds,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$TasbihSessionsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $TasbihSessionsTable,
+    TasbihSession,
+    $$TasbihSessionsTableFilterComposer,
+    $$TasbihSessionsTableOrderingComposer,
+    $$TasbihSessionsTableAnnotationComposer,
+    $$TasbihSessionsTableCreateCompanionBuilder,
+    $$TasbihSessionsTableUpdateCompanionBuilder,
+    (
+      TasbihSession,
+      BaseReferences<_$AppDatabase, $TasbihSessionsTable, TasbihSession>
+    ),
+    TasbihSession,
+    PrefetchHooks Function()>;
+typedef $$RefrainGroupsTableCreateCompanionBuilder = RefrainGroupsCompanion
+    Function({
+  Value<int> id,
+  required String titleBn,
+  required String icon,
+  required int sort,
+});
+typedef $$RefrainGroupsTableUpdateCompanionBuilder = RefrainGroupsCompanion
+    Function({
+  Value<int> id,
+  Value<String> titleBn,
+  Value<String> icon,
+  Value<int> sort,
+});
+
+class $$RefrainGroupsTableFilterComposer
+    extends Composer<_$AppDatabase, $RefrainGroupsTable> {
+  $$RefrainGroupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get titleBn => $composableBuilder(
+      column: $table.titleBn, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get sort => $composableBuilder(
+      column: $table.sort, builder: (column) => ColumnFilters(column));
+}
+
+class $$RefrainGroupsTableOrderingComposer
+    extends Composer<_$AppDatabase, $RefrainGroupsTable> {
+  $$RefrainGroupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get titleBn => $composableBuilder(
+      column: $table.titleBn, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+      column: $table.icon, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get sort => $composableBuilder(
+      column: $table.sort, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RefrainGroupsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RefrainGroupsTable> {
+  $$RefrainGroupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get titleBn =>
+      $composableBuilder(column: $table.titleBn, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<int> get sort =>
+      $composableBuilder(column: $table.sort, builder: (column) => column);
+}
+
+class $$RefrainGroupsTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RefrainGroupsTable,
+    RefrainGroup,
+    $$RefrainGroupsTableFilterComposer,
+    $$RefrainGroupsTableOrderingComposer,
+    $$RefrainGroupsTableAnnotationComposer,
+    $$RefrainGroupsTableCreateCompanionBuilder,
+    $$RefrainGroupsTableUpdateCompanionBuilder,
+    (
+      RefrainGroup,
+      BaseReferences<_$AppDatabase, $RefrainGroupsTable, RefrainGroup>
+    ),
+    RefrainGroup,
+    PrefetchHooks Function()> {
+  $$RefrainGroupsTableTableManager(_$AppDatabase db, $RefrainGroupsTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RefrainGroupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RefrainGroupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RefrainGroupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> titleBn = const Value.absent(),
+            Value<String> icon = const Value.absent(),
+            Value<int> sort = const Value.absent(),
+          }) =>
+              RefrainGroupsCompanion(
+            id: id,
+            titleBn: titleBn,
+            icon: icon,
+            sort: sort,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String titleBn,
+            required String icon,
+            required int sort,
+          }) =>
+              RefrainGroupsCompanion.insert(
+            id: id,
+            titleBn: titleBn,
+            icon: icon,
+            sort: sort,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$RefrainGroupsTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RefrainGroupsTable,
+    RefrainGroup,
+    $$RefrainGroupsTableFilterComposer,
+    $$RefrainGroupsTableOrderingComposer,
+    $$RefrainGroupsTableAnnotationComposer,
+    $$RefrainGroupsTableCreateCompanionBuilder,
+    $$RefrainGroupsTableUpdateCompanionBuilder,
+    (
+      RefrainGroup,
+      BaseReferences<_$AppDatabase, $RefrainGroupsTable, RefrainGroup>
+    ),
+    RefrainGroup,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6151,4 +7685,12 @@ class $AppDatabaseManager {
       $$SessionsTableTableManager(_db, _db.sessions);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$BadgesEarnedTableTableManager get badgesEarned =>
+      $$BadgesEarnedTableTableManager(_db, _db.badgesEarned);
+  $$DailyPuzzleLogTableTableManager get dailyPuzzleLog =>
+      $$DailyPuzzleLogTableTableManager(_db, _db.dailyPuzzleLog);
+  $$TasbihSessionsTableTableManager get tasbihSessions =>
+      $$TasbihSessionsTableTableManager(_db, _db.tasbihSessions);
+  $$RefrainGroupsTableTableManager get refrainGroups =>
+      $$RefrainGroupsTableTableManager(_db, _db.refrainGroups);
 }

@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/database/database_provider.dart';
-import '../../core/database/repositories.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/settings_repository.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../home/home_screen.dart';
-import '../onboarding/onboarding_screen.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -37,16 +35,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 1800));
     if (!mounted) return;
 
-    final db = ref.read(databaseProvider);
-    final onboardingDone = await getSetting(db, 'onboarding_done');
+    final onboardingDone = await ref
+        .read(settingsRepositoryProvider)
+        .getSetting('onboarding_done');
     if (!mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => onboardingDone == 'true'
-            ? const HomeScreen()
-            : const OnboardingScreen(),
-      ),
+    Navigator.of(context).pushReplacementNamed(
+      onboardingDone == 'true' ? AppRoutes.home : AppRoutes.onboarding,
     );
   }
 

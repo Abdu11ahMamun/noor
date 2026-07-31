@@ -123,6 +123,42 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
+@DataClassName('BadgeEarned')
+class BadgesEarned extends Table {
+  TextColumn get badgeId => text()();
+  DateTimeColumn get earnedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {badgeId};
+}
+
+@DataClassName('DailyPuzzleLogEntry')
+class DailyPuzzleLog extends Table {
+  /// ISO-8601 calendar date, e.g. '2026-07-11'.
+  TextColumn get date => text()();
+  BoolColumn get completed => boolean()();
+  IntColumn get streakAfter => integer()();
+
+  @override
+  Set<Column> get primaryKey => {date};
+}
+
+@DataClassName('TasbihSession')
+class TasbihSessions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get date => dateTime()();
+  IntColumn get count => integer()();
+  IntColumn get durationSeconds => integer()();
+}
+
+@DataClassName('RefrainGroup')
+class RefrainGroups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get titleBn => text()();
+  TextColumn get icon => text()();
+  IntColumn get sort => integer()();
+}
+
 @DriftDatabase(
   tables: [
     Words,
@@ -134,6 +170,10 @@ class Settings extends Table {
     Reviews,
     Sessions,
     Settings,
+    BadgesEarned,
+    DailyPuzzleLog,
+    TasbihSessions,
+    RefrainGroups,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -142,12 +182,22 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          // v1 → v2: additive only — new tables, no changes to existing ones.
+          // User data (reviews, sessions, settings) must survive untouched.
+          if (from < 2) {
+            await m.createTable(badgesEarned);
+            await m.createTable(dailyPuzzleLog);
+            await m.createTable(tasbihSessions);
+            await m.createTable(refrainGroups);
+          }
         },
       );
 }

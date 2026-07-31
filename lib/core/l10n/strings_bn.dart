@@ -7,6 +7,7 @@ class S {
   // ─── App ──────────────────────────────────────────
   static const appName = 'নূর';
   static const loading = 'লোড হচ্ছে...';
+  static const comingSoon = 'শীঘ্রই আসছে';
 
   // ─── Onboarding ───────────────────────────────────
   static const onboardingHeadline = '৫০ দিনে কুরআনের ৭৫% শব্দ চিনুন';
@@ -57,6 +58,9 @@ class S {
   static const confident = 'নিশ্চিত';
   static const notConfident = 'নিশ্চিত না';
   static const correct = '✓ সঠিক!';
+  static const wrongCorrectWas = 'সঠিক উত্তর:';
+  static const submit = 'জমা দিন';
+  static const nextQuestion = 'পরের প্রশ্ন →';
   static const tryAgain = 'আরেকবার দেখি →';
   static const memoryHint = 'মনে রাখার সূত্র';
   static const quizDone = 'আজকের অনুশীলন শেষ! ✦';

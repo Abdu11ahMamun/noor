@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/database/database_provider.dart';
-import '../../core/database/repositories.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/settings_repository.dart';
+import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../flashcard/flashcard_screen.dart';
 
 final _selectedAnchorProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
@@ -82,14 +81,12 @@ class OnboardingScreen extends ConsumerWidget {
     WidgetRef ref,
     String anchor,
   ) async {
-    final db = ref.read(databaseProvider);
-    await setSetting(db, 'notif_anchor', anchor);
-    await setSetting(db, 'onboarding_done', 'true');
+    final settingsRepo = ref.read(settingsRepositoryProvider);
+    await settingsRepo.setSetting('notif_anchor', anchor);
+    await settingsRepo.setSetting('onboarding_done', 'true');
     if (!context.mounted) return;
 
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const FlashcardScreen()),
-    );
+    Navigator.of(context).pushReplacementNamed(AppRoutes.flashcard);
   }
 }
 
