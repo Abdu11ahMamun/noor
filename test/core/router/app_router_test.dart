@@ -5,6 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
 import 'package:noor/core/router/app_router.dart';
+import 'package:noor/features/day_path/day_path_screen.dart';
+import 'package:noor/features/flashcard/flashcard_screen.dart';
+import 'package:noor/features/refrains/refrain_detail_screen.dart';
+import 'package:noor/features/refrains/refrains_hub_screen.dart';
 import 'package:noor/shared/widgets/bottom_nav_shell.dart';
 
 void main() {
@@ -40,11 +44,13 @@ void main() {
       AppRoutes.sessionComplete,
       // AppRoutes.home / AppRoutes.shell are NOT here — both now resolve
       // to the real BottomNavShell (TRACKER Sprint 2.1), see the
-      // dedicated test below.
+      // dedicated test below. AppRoutes.dayPath is also NOT here — it now
+      // resolves to the real DayPathScreen (TRACKER Sprint 3.4).
+      // AppRoutes.refrains is NOT here either — it now resolves to the
+      // real RefrainsHubScreen (TRACKER Sprint 4.2); AppRoutes.refrainDetail
+      // is also built now but still shows a placeholder with no arguments,
+      // see the dedicated tests below (same pattern as AppRoutes.quiz).
       AppRoutes.learn,
-      AppRoutes.dayPath,
-      AppRoutes.refrains,
-      AppRoutes.refrainDetail,
       AppRoutes.surahs,
       AppRoutes.surahReader,
       AppRoutes.names,
@@ -97,6 +103,60 @@ void main() {
     navigator.pushReplacementNamed(AppRoutes.shell);
     await tester.pumpAndSettle();
     expect(find.byType(BottomNavShell), findsOneWidget);
+  });
+
+  testWidgets('dayPath route renders the real DayPathScreen', (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.dayPath);
+    await tester.pumpAndSettle();
+    expect(find.byType(DayPathScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'flashcard route threads an int day argument through to '
+      'FlashcardScreen, defaults to 1 without one', (tester) async {
+    final navigator = await pumpApp(tester);
+
+    navigator.pushReplacementNamed(AppRoutes.flashcard, arguments: 5);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<FlashcardScreen>(find.byType(FlashcardScreen)).day,
+      5,
+    );
+
+    navigator.pushReplacementNamed(AppRoutes.flashcard);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<FlashcardScreen>(find.byType(FlashcardScreen)).day,
+      1,
+    );
+  });
+
+  testWidgets('refrains route renders the real RefrainsHubScreen',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.refrains);
+    await tester.pumpAndSettle();
+    expect(find.byType(RefrainsHubScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'refrainDetail route threads an int id argument through to '
+      'RefrainDetailScreen, falls back to a placeholder without one',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+
+    navigator.pushReplacementNamed(AppRoutes.refrainDetail, arguments: 7);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<RefrainDetailScreen>(find.byType(RefrainDetailScreen))
+          .refrainId,
+      7,
+    );
+
+    navigator.pushReplacementNamed(AppRoutes.refrainDetail);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('শীঘ্রই আসছে'), findsOneWidget);
   });
 
   testWidgets('splash route renders the real splash screen', (tester) async {

@@ -8,6 +8,7 @@ import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
 import 'package:noor/core/router/app_router.dart';
 import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/features/day_path/day_path_screen.dart';
 import 'package:noor/features/learn/learn_hub_screen.dart';
 
 void main() {
@@ -72,17 +73,18 @@ void main() {
     expect(find.byIcon(Icons.chevron_right), findsNWidgets(2));
   });
 
-  testWidgets('tapping an unlocked card navigates to its route', (tester) async {
+  testWidgets(
+      'tapping the unlocked vocab card navigates to the real DayPathScreen '
+      '(TRACKER Sprint 3.4)', (tester) async {
     await pumpHub(tester);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text(S.vocab));
+    // DayPathScreen has no repeating animation with an empty (unseeded)
+    // node list, so pumpAndSettle is safe here.
     await tester.pumpAndSettle();
 
-    // Placeholder route pushed on top — its AppBar + body both carry the
-    // pageName, so 2 matches now (vs. 1 on the hub screen alone).
-    expect(find.textContaining(S.comingSoon), findsOneWidget);
-    expect(find.text('${S.vocab} — ${S.comingSoon}'), findsOneWidget);
+    expect(find.byType(DayPathScreen), findsOneWidget);
   });
 
   testWidgets('tapping a locked card does not navigate', (tester) async {

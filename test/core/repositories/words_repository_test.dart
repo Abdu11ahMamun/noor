@@ -202,4 +202,76 @@ void main() {
       expect(await repo.isRefrainsUnlocked(), isFalse);
     });
   });
+
+  group('getAllDayStates', () {
+    Future<(WordsRepository, AppDatabase)> freshRepoWithDays(int dayCount) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      final freshRepo = WordsRepository(freshDb);
+
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          for (var d = 1; d <= dayCount; d++)
+            _word(arabic: 'ن$d', day: d, order: 1),
+        ]);
+      });
+      return (freshRepo, freshDb);
+    }
+
+    Future<void> markComplete(WordsRepository repo, AppDatabase db, int day) async {
+      final words = await repo.getWordsForDay(day);
+      for (final w in words) {
+        await db.into(db.reviews).insert(
+              ReviewsCompanion.insert(
+                wordRef: 'w:${w.id}',
+                bucket: 1,
+                lastReviewedAt: DateTime(2026, 1, 1),
+                nextDueAt: DateTime(2026, 1, 2),
+              ),
+            );
+      }
+    }
+
+    test('fresh DB → day 1 current, rest locked', () async {
+      final (repo, _) = await freshRepoWithDays(5);
+
+      final states = await repo.getAllDayStates();
+
+      expect(states, hasLength(5));
+      expect(states[0], DayNodeState.current);
+      expect(states.sublist(1), everyElement(DayNodeState.locked));
+    });
+
+    test('day 1 complete → day 1 completed, day 2 current, rest locked',
+        () async {
+      final (repo, db) = await freshRepoWithDays(5);
+      await markComplete(repo, db, 1);
+
+      final states = await repo.getAllDayStates();
+
+      expect(states[0], DayNodeState.completed);
+      expect(states[1], DayNodeState.current);
+      expect(states.sublist(2), everyElement(DayNodeState.locked));
+    });
+
+    test('all days complete → last day stays completed, never current',
+        () async {
+      final (repo, db) = await freshRepoWithDays(5);
+      for (var d = 1; d <= 5; d++) {
+        await markComplete(repo, db, d);
+      }
+
+      final states = await repo.getAllDayStates();
+
+      expect(states, everyElement(DayNodeState.completed));
+      expect(states.last, isNot(DayNodeState.current));
+    });
+
+    test('empty words table → empty list', () async {
+      final emptyDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(emptyDb.close);
+      final emptyRepo = WordsRepository(emptyDb);
+      expect(await emptyRepo.getAllDayStates(), isEmpty);
+    });
+  });
 }

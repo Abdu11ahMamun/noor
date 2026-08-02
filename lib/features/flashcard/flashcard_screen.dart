@@ -13,12 +13,20 @@ import '../quiz/quiz_screen.dart';
 
 const _placeholderAyah = 'قُلْ هُوَ اللَّهُ أَحَدٌ';
 
-final _dayWordsProvider = FutureProvider.autoDispose<List<Word>>((ref) {
-  return ref.watch(wordsRepositoryProvider).getWordsForDay(1);
+final _dayWordsProvider =
+    FutureProvider.autoDispose.family<List<Word>, int>((ref, day) {
+  return ref.watch(wordsRepositoryProvider).getWordsForDay(day);
 });
 
 class FlashcardScreen extends ConsumerStatefulWidget {
-  const FlashcardScreen({super.key});
+  const FlashcardScreen({super.key, this.day = 1});
+
+  /// Which content day's words to serve. Defaults to 1 to preserve every
+  /// existing caller (Home's start button, onboarding) that still pushes
+  /// [AppRoutes.flashcard] with no arguments — only the Day Path screen
+  /// (TRACKER Sprint 3.4) threads a real day through, via route
+  /// `arguments` (see [AppRouter.onGenerateRoute]'s flashcard case).
+  final int day;
 
   @override
   ConsumerState<FlashcardScreen> createState() => _FlashcardScreenState();
@@ -81,7 +89,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final wordsAsync = ref.watch(_dayWordsProvider);
+    final wordsAsync = ref.watch(_dayWordsProvider(widget.day));
 
     return Scaffold(
       backgroundColor: AppColors.parchment,

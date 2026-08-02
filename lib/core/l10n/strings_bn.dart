@@ -86,6 +86,13 @@ class S {
   static const namesOfAllah = 'আল্লাহর ৯৯ নাম';
   static const unlocksAfterDay = 'তম দিনের পর খুলবে';
 
+  // ─── Day Path ─────────────────────────────────────
+  static const fatihaMilestoneCaption = 'সূরা ফাতিহার সব শব্দ';
+
+  // ─── Refrains ─────────────────────────────────────
+  static const learnedSuffix = ' শেখা';
+  static const wordBridgeCaption = 'আপনি ইতিমধ্যে এই শব্দগুলো জানেন';
+
   // ─── Games ────────────────────────────────────────
   static const games = 'খেলা';
   static const scramble = 'শব্দ সাজাই';

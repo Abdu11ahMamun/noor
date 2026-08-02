@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../features/day_path/day_path_screen.dart';
 import '../../features/flashcard/flashcard_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
+import '../../features/refrains/refrain_detail_screen.dart';
+import '../../features/refrains/refrains_hub_screen.dart';
 import '../../features/quiz/quiz_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../shared/widgets/bottom_nav_shell.dart';
@@ -68,7 +71,11 @@ class AppRouter {
       case AppRoutes.onboarding:
         return const OnboardingScreen();
       case AppRoutes.flashcard:
-        return const FlashcardScreen();
+        // Day Path (TRACKER Sprint 3.4) passes a day number as arguments;
+        // every other caller (Home's start button, onboarding) pushes with
+        // no arguments and gets FlashcardScreen's own day-1 default.
+        final dayArg = settings.arguments;
+        return FlashcardScreen(day: dayArg is int ? dayArg : 1);
       case AppRoutes.quiz:
         final args = settings.arguments;
         if (args is QuizScreenArgs) {
@@ -86,18 +93,25 @@ class AppRouter {
         // call site already uses (splash, onboarding, flashcard→quiz
         // completion), `shell` as the standalone page-07 entry.
         return const BottomNavShell();
+      case AppRoutes.dayPath:
+        return const DayPathScreen();
+      case AppRoutes.refrains:
+        return const RefrainsHubScreen();
+      case AppRoutes.refrainDetail:
+        // No sensible default refrain id — every real caller (Refrains
+        // Hub) always passes one; falls back to a placeholder rather
+        // than crashing if ever reached without arguments.
+        final refrainIdArg = settings.arguments;
+        if (refrainIdArg is int) {
+          return RefrainDetailScreen(refrainId: refrainIdArg);
+        }
+        return const ComingSoonPlaceholder(pageName: S.refrains);
 
       // ── Not built yet → shared placeholder ─────────────────────────
       case AppRoutes.sessionComplete:
         return const ComingSoonPlaceholder(pageName: S.todayAchievement);
       case AppRoutes.learn:
         return const ComingSoonPlaceholder(pageName: S.learn);
-      case AppRoutes.dayPath:
-        return const ComingSoonPlaceholder(pageName: S.vocab);
-      case AppRoutes.refrains:
-        return const ComingSoonPlaceholder(pageName: S.refrains);
-      case AppRoutes.refrainDetail:
-        return const ComingSoonPlaceholder(pageName: S.refrains);
       case AppRoutes.surahs:
         return const ComingSoonPlaceholder(pageName: S.salahSurahs);
       case AppRoutes.surahReader:

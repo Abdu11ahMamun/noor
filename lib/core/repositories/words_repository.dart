@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../database/app_database.dart';
 import '../database/database_provider.dart';
 
+enum DayNodeState { completed, current, locked }
+
 class WordsRepository {
   WordsRepository(this._db);
 
@@ -30,11 +32,12 @@ class WordsRepository {
         .get();
   }
 
-  /// Approximates "which day is the user on" until the real Day Path
-  /// screen (TRACKER Sprint 3.4) replaces this. A day counts as attempted
-  /// (see [isDayComplete]) once every one of its words has a reviews row
-  /// — any bucket, including a lapsed bucket 1, since this only tracks
-  /// "shown to the user," not "mastered."
+  /// "Which day is the user on" — feeds both the Home screen's Today's
+  /// Lesson card and the Day Path screen's node states (TRACKER Sprint
+  /// 3.4, see [getAllDayStates]). A day counts as attempted (see
+  /// [isDayComplete]) once every one of its words has a reviews row — any
+  /// bucket, including a lapsed bucket 1, since this only tracks "shown
+  /// to the user," not "mastered."
   ///
   /// The current day is the first not-yet-attempted day, in ascending
   /// order. If every seeded day is fully attempted, stays on the last
@@ -54,6 +57,40 @@ class WordsRepository {
     }
 
     return days.last;
+  }
+
+  /// One [DayNodeState] per seeded day, 1..maxSeededDay in order, for the
+  /// Day Path screen (TRACKER Sprint 3.4). Days before [getCurrentDayNumber]
+  /// are complete by that method's own "first incomplete day" definition,
+  /// so only the current-day boundary needs an explicit [isDayComplete]
+  /// check — needed to correctly render the very last seeded day as
+  /// `completed` (not an orphan `current`) once every day is done, since
+  /// [getCurrentDayNumber] clamps to that last day rather than pointing
+  /// past the end of seeded content.
+  Future<List<DayNodeState>> getAllDayStates() async {
+    final dayRows = await (_db.selectOnly(_db.words, distinct: true)
+          ..addColumns([_db.words.dayNumber])
+          ..orderBy([OrderingTerm.asc(_db.words.dayNumber)]))
+        .get();
+    final days = dayRows.map((r) => r.read(_db.words.dayNumber)!).toList();
+    if (days.isEmpty) return [];
+
+    final currentDay = await getCurrentDayNumber();
+    final states = <DayNodeState>[];
+    for (final day in days) {
+      if (day < currentDay) {
+        states.add(DayNodeState.completed);
+      } else if (day == currentDay) {
+        states.add(
+          await isDayComplete(day)
+              ? DayNodeState.completed
+              : DayNodeState.current,
+        );
+      } else {
+        states.add(DayNodeState.locked);
+      }
+    }
+    return states;
   }
 
   /// Any one word from [candidateIds] that has a non-null `hookFactBn` —
