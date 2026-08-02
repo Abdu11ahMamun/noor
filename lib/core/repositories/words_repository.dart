@@ -70,6 +70,32 @@ class WordsRepository {
         .getSingleOrNull();
   }
 
+  /// Count of learned words (bucket >= 2, `w:` refs only) for the Learn
+  /// Hub's vocabulary progress count (TRACKER Sprint 4.1). Mirrors the
+  /// same prefix-parsing approach as
+  /// [ReviewsRepository.getLearnedOccurrenceSum]/`getLearnedWordIds`,
+  /// just counting instead of summing/collecting — kept here rather than
+  /// on ReviewsRepository per this chunk's explicit placement.
+  Future<int> getLearnedWordCount() async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    var count = 0;
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      if (int.tryParse(row.wordRef.substring(2)) != null) count++;
+    }
+    return count;
+  }
+
+  /// Refrains unlock once the user has reached day 8 (master spec §5.1:
+  /// "৭ম দিনের পর খুলবে" — unlocks after day 7 is complete).
+  Future<bool> isRefrainsUnlocked() async => (await getCurrentDayNumber()) >= 8;
+
+  /// Surahs unlock once the user has reached day 15 (master spec §5.1).
+  Future<bool> isSurahsUnlocked() async => (await getCurrentDayNumber()) >= 15;
+
   /// True if every word in [day] has a reviews row (any bucket).
   /// "Attempted," not "mastered" — this only decides what to serve next.
   Future<bool> isDayComplete(int day) async {

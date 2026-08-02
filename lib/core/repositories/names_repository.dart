@@ -19,6 +19,24 @@ class NamesRepository {
     return (_db.select(_db.names99)..where((n) => n.position.equals(position)))
         .getSingleOrNull();
   }
+
+  /// Total seeded names — the Learn Hub segment card's denominator
+  /// (TRACKER Sprint 4.1).
+  Future<int> getTotalNameCount() async => (await getAllNames()).length;
+
+  /// Count of learned names (bucket >= 2, `n:` refs only).
+  Future<int> getLearnedNameCount() async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    var count = 0;
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('n:')) continue;
+      if (int.tryParse(row.wordRef.substring(2)) != null) count++;
+    }
+    return count;
+  }
 }
 
 final namesRepositoryProvider = Provider<NamesRepository>(

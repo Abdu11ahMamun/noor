@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
+import 'package:noor/core/repositories/reviews_repository.dart';
 import 'package:noor/core/repositories/words_repository.dart';
 
 WordsCompanion _word({
@@ -122,6 +123,83 @@ void main() {
       addTearDown(emptyDb.close);
       final emptyRepo = WordsRepository(emptyDb);
       expect(await emptyRepo.getCurrentDayNumber(), 1);
+    });
+  });
+
+  group('getLearnedWordCount', () {
+    test('only counts bucket >= 2, w: refs only', () async {
+      final all = await repo.getAllWords();
+      final reviewsRepo = ReviewsRepository(db);
+      // all[0] -> bucket 2 (okay), all[1] -> bucket 1 (hard, not counted).
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[0].id}', InitialConfidence.okay);
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[1].id}', InitialConfidence.hard);
+      await reviewsRepo.recordInitialLearning('r:1', InitialConfidence.easy);
+
+      expect(await repo.getLearnedWordCount(), 1);
+    });
+
+    test('empty reviews table → zero', () async {
+      expect(await repo.getLearnedWordCount(), 0);
+    });
+  });
+
+  group('isRefrainsUnlocked / isSurahsUnlocked', () {
+    /// Seeds [dayCount] days with 1 word each into a fresh DB, marks days
+    /// 1..(targetDay - 1) fully attempted so getCurrentDayNumber() lands
+    /// exactly on [targetDay].
+    Future<WordsRepository> repoAtDay(int targetDay, int dayCount) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      final freshRepo = WordsRepository(freshDb);
+
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          for (var d = 1; d <= dayCount; d++)
+            _word(arabic: 'ك$d', day: d, order: 1),
+        ]);
+      });
+
+      for (var d = 1; d < targetDay; d++) {
+        final word = (await freshRepo.getWordsForDay(d)).single;
+        await freshDb.into(freshDb.reviews).insert(
+              ReviewsCompanion.insert(
+                wordRef: 'w:${word.id}',
+                bucket: 1,
+                lastReviewedAt: DateTime(2026, 1, 1),
+                nextDueAt: DateTime(2026, 1, 2),
+              ),
+            );
+      }
+      return freshRepo;
+    }
+
+    test('day < 8 → refrains locked', () async {
+      final repo = await repoAtDay(3, 10);
+      expect(await repo.getCurrentDayNumber(), 3);
+      expect(await repo.isRefrainsUnlocked(), isFalse);
+      expect(await repo.isSurahsUnlocked(), isFalse);
+    });
+
+    test('day == 8 → refrains unlocked, surahs still locked', () async {
+      final repo = await repoAtDay(8, 16);
+      expect(await repo.getCurrentDayNumber(), 8);
+      expect(await repo.isRefrainsUnlocked(), isTrue);
+      expect(await repo.isSurahsUnlocked(), isFalse);
+    });
+
+    test('day == 15 → both unlocked', () async {
+      final repo = await repoAtDay(15, 16);
+      expect(await repo.getCurrentDayNumber(), 15);
+      expect(await repo.isRefrainsUnlocked(), isTrue);
+      expect(await repo.isSurahsUnlocked(), isTrue);
+    });
+
+    test('day 7 (just below threshold) → refrains still locked', () async {
+      final repo = await repoAtDay(7, 10);
+      expect(await repo.getCurrentDayNumber(), 7);
+      expect(await repo.isRefrainsUnlocked(), isFalse);
     });
   });
 }

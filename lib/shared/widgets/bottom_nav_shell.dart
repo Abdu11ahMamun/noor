@@ -4,6 +4,7 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/learn/learn_hub_screen.dart';
 import 'coming_soon_placeholder.dart';
 
 class _TabDef {
@@ -41,10 +42,10 @@ class _BottomNavShellState extends State<BottomNavShell> {
       icon: Icons.home_outlined,
       body: HomeScreen(),
     ),
-    _TabDef(
+    const _TabDef(
       label: S.navLearn,
       icon: Icons.menu_book_outlined,
-      body: const ComingSoonPlaceholder(pageName: S.navLearn),
+      body: LearnHubScreen(),
     ),
     _TabDef(
       label: S.navGames,

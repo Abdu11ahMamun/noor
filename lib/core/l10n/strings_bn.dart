@@ -84,7 +84,7 @@ class S {
   static const refrains = 'বারবার আসা বাক্য';
   static const salahSurahs = 'নামাযের সূরা';
   static const namesOfAllah = 'আল্লাহর ৯৯ নাম';
-  static const unlocksAfterDay = 'দিনের পর খুলবে';
+  static const unlocksAfterDay = 'তম দিনের পর খুলবে';
 
   // ─── Games ────────────────────────────────────────
   static const games = 'খেলা';

@@ -8,6 +8,7 @@ import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/theme/app_colors.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/home/home_screen.dart';
+import 'package:noor/features/learn/learn_hub_screen.dart';
 import 'package:noor/shared/widgets/bottom_nav_shell.dart';
 
 void main() {
@@ -74,10 +75,13 @@ void main() {
         AppColors.inkSoft.withValues(alpha: 0.55),
         reason: 'হোম should no longer be active');
 
-    // Still on the same BottomNavShell — no route was pushed.
+    // Still on the same BottomNavShell — no route was pushed. শেখা now
+    // embeds the real Learn Hub screen (TRACKER Sprint 4.1), not the
+    // ComingSoonPlaceholder — so this asserts its content is present
+    // instead of the old "coming soon" text.
     expect(find.byType(BottomNavShell), findsOneWidget);
-    expect(find.textContaining('${S.navLearn} — ${S.comingSoon}'),
-        findsOneWidget);
+    expect(find.byType(LearnHubScreen), findsOneWidget);
+    expect(find.text(S.vocab), findsOneWidget);
   });
 
   testWidgets('renders without error in dark theme', (tester) async {

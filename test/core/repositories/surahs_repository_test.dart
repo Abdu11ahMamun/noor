@@ -228,4 +228,103 @@ void main() {
     expect(spark, isNotNull);
     expect(spark!.ayahNo, 2);
   });
+
+  group('getTotalSurahCount / getCompletedSurahCount', () {
+    test('getTotalSurahCount counts all seeded surahs', () async {
+      await seedSurah('সূরা এক', 1);
+      await seedSurah('সূরা দুই', 2);
+      await seedSurah('সূরা তিন', 3);
+
+      expect(await repo.getTotalSurahCount(), 3);
+    });
+
+    test('getTotalSurahCount is zero on an empty surahs table', () async {
+      expect(await repo.getTotalSurahCount(), 0);
+    });
+
+    test(
+        'vacuous-truth guard: a surah with zero linked words (only '
+        'unlinked particles) never counts as completed', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      // Only unlinked surah_words rows — nothing to learn, nothing known.
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2);
+
+      expect(await repo.getCompletedSurahCount(), 0,
+          reason: 'an empty every() is vacuously true — must be guarded '
+              'against explicitly, not just rely on .every() directly');
+    });
+
+    test('a surah with all linked words known → completed', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+          linkedWordId: w2);
+      await markKnown(w1);
+      await markKnown(w2);
+
+      expect(await repo.getCompletedSurahCount(), 1);
+    });
+
+    test(
+        'a surah with partial progress (some linked words not yet known) '
+        '→ not completed', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+          linkedWordId: w2);
+      await markKnown(w1);
+      // w2 deliberately left unlearned.
+
+      expect(await repo.getCompletedSurahCount(), 0);
+    });
+
+    test(
+        'a surah with unlinked particle words mixed in among fully-known '
+        'linked words still counts as completed (unlinked rows are '
+        'ignored, not required to be "known")', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2);
+      await markKnown(w1);
+
+      expect(await repo.getCompletedSurahCount(), 1);
+    });
+
+    test(
+        'mixed set: completed, partial, and zero-linked surahs together → '
+        'only the fully-known one is counted', () async {
+      // Surah A: fully completed.
+      final surahA = await seedSurah('সূরা এ', 1);
+      final wa = await seedWord('ا');
+      await seedSurahWord(surahId: surahA, ayahNo: 1, wordPosition: 1,
+          linkedWordId: wa);
+      await markKnown(wa);
+
+      // Surah B: partial progress.
+      final surahB = await seedSurah('সূরা বি', 2);
+      final wb1 = await seedWord('ب');
+      final wb2 = await seedWord('ج');
+      await seedSurahWord(surahId: surahB, ayahNo: 1, wordPosition: 1,
+          linkedWordId: wb1);
+      await seedSurahWord(surahId: surahB, ayahNo: 1, wordPosition: 2,
+          linkedWordId: wb2);
+      await markKnown(wb1);
+
+      // Surah C: zero linked words.
+      final surahC = await seedSurah('সূরা সি', 3);
+      await seedSurahWord(surahId: surahC, ayahNo: 1, wordPosition: 1);
+
+      expect(await repo.getTotalSurahCount(), 3);
+      expect(await repo.getCompletedSurahCount(), 1);
+    });
+  });
 }

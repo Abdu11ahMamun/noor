@@ -139,6 +139,37 @@ class SurahsRepository {
       surahNo: surah?.surahNo ?? 0,
     );
   }
+
+  /// Total seeded surahs — the Learn Hub segment card's denominator
+  /// (TRACKER Sprint 4.1).
+  Future<int> getTotalSurahCount() async => (await getAllSurahs()).length;
+
+  /// Count of "completed" surahs: every `surah_words` row that HAS a
+  /// `linkedWordId` is at bucket >= 2. A surah with zero linked words
+  /// never counts as completed — otherwise it would vacuously pass (an
+  /// empty `every()` is true), which would be wrong: no vocabulary was
+  /// actually learned from it.
+  Future<int> getCompletedSurahCount() async {
+    final surahs = await getAllSurahs();
+    final allSurahWords = await _db.select(_db.surahWords).get();
+    final reviews = await _db.select(_db.reviews).get();
+    final bucketByRef = {for (final r in reviews) r.wordRef: r.bucket};
+
+    var completed = 0;
+    for (final surah in surahs) {
+      final linked = allSurahWords
+          .where((w) => w.surahId == surah.id && w.linkedWordId != null)
+          .toList();
+      if (linked.isEmpty) continue; // vacuous-truth guard — never completed
+
+      final allKnown = linked.every((w) {
+        final bucket = bucketByRef['w:${w.linkedWordId}'];
+        return bucket != null && bucket >= 2;
+      });
+      if (allKnown) completed++;
+    }
+    return completed;
+  }
 }
 
 final surahsRepositoryProvider = Provider<SurahsRepository>(
