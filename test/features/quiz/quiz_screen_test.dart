@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
+import 'package:noor/core/repositories/badges_repository.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
+import 'package:noor/core/router/app_router.dart';
 import 'package:noor/features/quiz/quiz_screen.dart';
 
 WordsCompanion _word(String arabic, String meaning, int order) {
@@ -183,5 +185,60 @@ void main() {
               .onPressed,
           isNotNull);
     }
+  });
+
+  group('badge ceremony on session completion (TRACKER Sprint 5.2)', () {
+    Future<void> pumpQuizWithRouter(WidgetTester tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            onGenerateRoute: AppRouter.onGenerateRoute,
+            home: QuizScreen(
+              quizWords: quizWords,
+              flashcardElapsedSeconds: 300,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> answerAllCorrectly(WidgetTester tester) async {
+      for (final word in quizWords) {
+        await answer(tester, target: word, confident: true, correctly: true);
+      }
+    }
+
+    testWidgets(
+        'completing a session that crosses the first_sprout threshold '
+        'shows the ceremony dialog with the correct badge title',
+        (tester) async {
+      await pumpQuizWithRouter(tester);
+      await answerAllCorrectly(tester);
+
+      await tester.tap(find.byKey(const ValueKey('quiz_finish')));
+      await tester.pumpAndSettle();
+
+      // 5 words already bucket >= 2 from setUp → first_sprout is newly
+      // eligible the moment this session's checkAndAwardEligibleBadges
+      // runs, since the badges table starts empty each test.
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('প্রথম চারা'), findsOneWidget);
+    });
+
+    testWidgets(
+        'completing a session that crosses no NEW threshold shows no '
+        'dialog (first_sprout already earned beforehand)', (tester) async {
+      await BadgesRepository(db).awardBadge('first_sprout');
+
+      await pumpQuizWithRouter(tester);
+      await answerAllCorrectly(tester);
+
+      await tester.tap(find.byKey(const ValueKey('quiz_finish')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsNothing);
+    });
   });
 }

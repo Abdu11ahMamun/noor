@@ -95,4 +95,57 @@ void main() {
       expect(await repo.getLearnedNameCount(), 0);
     });
   });
+
+  group('getCurrentBeadPosition', () {
+    test('fresh/empty DB → position 1', () async {
+      expect(await repo.getCurrentBeadPosition(), 1);
+    });
+
+    test('names 1-10 all bucket >= 2 → position 11 (not 99 — this is a '
+        "small mock table, not the real 99-name universe)", () async {
+      final ids = <int>[];
+      for (var p = 1; p <= 10; p++) {
+        ids.add(await seedName(p));
+      }
+      for (final id in ids) {
+        await markKnown('n:$id');
+      }
+
+      expect(await repo.getCurrentBeadPosition(), 11);
+    });
+
+    test('partial progress → lowest incomplete position, ignoring '
+        'completed ones after it', () async {
+      final n1 = await seedName(1);
+      await seedName(2);
+      final n3 = await seedName(3);
+
+      await markKnown('n:$n1');
+      await markKnown('n:$n3'); // completed out of order — must not matter
+
+      expect(await repo.getCurrentBeadPosition(), 2);
+    });
+
+    test('bucket 1 (attempted but not learned) still counts as incomplete',
+        () async {
+      final n1 = await seedName(1);
+      await ReviewsRepository(db)
+          .recordInitialLearning('n:$n1', InitialConfidence.hard);
+
+      expect(await repo.getCurrentBeadPosition(), 1);
+    });
+
+    test('all 99 real names done → returns 99, not 100 (clamped)',
+        () async {
+      final ids = <int>[];
+      for (var p = 1; p <= 99; p++) {
+        ids.add(await seedName(p));
+      }
+      for (final id in ids) {
+        await markKnown('n:$id');
+      }
+
+      expect(await repo.getCurrentBeadPosition(), 99);
+    });
+  });
 }

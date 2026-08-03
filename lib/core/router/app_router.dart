@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../features/day_path/day_path_screen.dart';
 import '../../features/flashcard/flashcard_screen.dart';
+import '../../features/journey/badges_screen.dart';
+import '../../features/journey/garden_screen.dart';
+import '../../features/journey/share_card_screen.dart';
+import '../../features/names/tasbih_ring_screen.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/refrains/refrain_detail_screen.dart';
 import '../../features/refrains/refrains_hub_screen.dart';
 import '../../features/quiz/quiz_screen.dart';
 import '../../features/splash/splash_screen.dart';
+import '../../features/surahs/surah_list_screen.dart';
+import '../../features/surahs/surah_reader_screen.dart';
 import '../../shared/widgets/bottom_nav_shell.dart';
 import '../../shared/widgets/coming_soon_placeholder.dart';
 import '../l10n/strings_bn.dart';
@@ -106,18 +112,33 @@ class AppRouter {
           return RefrainDetailScreen(refrainId: refrainIdArg);
         }
         return const ComingSoonPlaceholder(pageName: S.refrains);
+      case AppRoutes.surahs:
+        return const SurahListScreen();
+      case AppRoutes.surahReader:
+        // No sensible default surah id — every real caller (Surah List)
+        // always passes one; falls back to a placeholder rather than
+        // crashing if ever reached without arguments.
+        final surahIdArg = settings.arguments;
+        if (surahIdArg is int) {
+          return SurahReaderScreen(surahId: surahIdArg);
+        }
+        return const ComingSoonPlaceholder(pageName: S.salahSurahs);
+      case AppRoutes.names:
+        return const TasbihRingScreen();
+      case AppRoutes.journey:
+        // Home's garden strip pushes this — lands on আমার যাত্রা directly,
+        // same "route → full shell" pattern as AppRoutes.home/shell,
+        // rather than pushing JourneyScreen's bare content with no
+        // bottom-nav chrome.
+        return const BottomNavShell(initialIndex: 3);
+      case AppRoutes.garden:
+        return const GardenScreen();
 
       // ── Not built yet → shared placeholder ─────────────────────────
       case AppRoutes.sessionComplete:
         return const ComingSoonPlaceholder(pageName: S.todayAchievement);
       case AppRoutes.learn:
         return const ComingSoonPlaceholder(pageName: S.learn);
-      case AppRoutes.surahs:
-        return const ComingSoonPlaceholder(pageName: S.salahSurahs);
-      case AppRoutes.surahReader:
-        return const ComingSoonPlaceholder(pageName: S.salahSurahs);
-      case AppRoutes.names:
-        return const ComingSoonPlaceholder(pageName: S.namesOfAllah);
       case AppRoutes.nameDetail:
         return const ComingSoonPlaceholder(pageName: S.namesOfAllah);
       case AppRoutes.games:
@@ -128,14 +149,10 @@ class AppRouter {
         return const ComingSoonPlaceholder(pageName: S.memoryMatch);
       case AppRoutes.dailyChallenge:
         return const ComingSoonPlaceholder(pageName: S.dailyChallenge);
-      case AppRoutes.journey:
-        return const ComingSoonPlaceholder(pageName: S.myJourney);
-      case AppRoutes.garden:
-        return const ComingSoonPlaceholder(pageName: S.gardenTitle);
       case AppRoutes.badges:
-        return const ComingSoonPlaceholder(pageName: S.badges);
+        return const BadgesScreen();
       case AppRoutes.shareCard:
-        return const ComingSoonPlaceholder(pageName: S.shareCard);
+        return const ShareCardScreen();
       case AppRoutes.tasbih:
         return const ComingSoonPlaceholder(pageName: S.tasbihJourney);
       case AppRoutes.settings:

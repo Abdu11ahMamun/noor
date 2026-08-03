@@ -8,9 +8,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/badges/badge_definitions.dart';
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
+import '../../core/repositories/badges_repository.dart';
+import '../../core/repositories/names_repository.dart';
+import '../../core/repositories/refrains_repository.dart';
 import '../../core/repositories/sessions_repository.dart';
+import '../../core/repositories/surahs_repository.dart';
+import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/utils/bn_digits.dart';
 import 'quiz_provider.dart';
@@ -199,7 +205,48 @@ class _FinishedState extends ConsumerState<_Finished> {
           secondsSpent: widget.flashcardElapsedSeconds,
         );
     if (!mounted) return;
+
+    // Badge-award checks hook in right after the same logSession() call
+    // that already exists (TRACKER Sprint 1.3) — not a new trigger point.
+    final newlyEarned =
+        await ref.read(badgesRepositoryProvider).checkAndAwardEligibleBadges(
+              wordsRepo: ref.read(wordsRepositoryProvider),
+              sessionsRepo: ref.read(sessionsRepositoryProvider),
+              surahsRepo: ref.read(surahsRepositoryProvider),
+              namesRepo: ref.read(namesRepositoryProvider),
+              refrainsRepo: ref.read(refrainsRepositoryProvider),
+            );
+
+    // One ceremony dialog per newly-earned badge, sequential (awaited one
+    // at a time) rather than stacked — minimal for this chunk, no ember
+    // particles yet (that's later design polish).
+    for (final badgeId in newlyEarned) {
+      if (!mounted) return;
+      final badge = _findBadge(badgeId);
+      if (badge == null) continue;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(badge.titleBn),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text(S.alhamdulillah),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (!mounted) return;
     Navigator.of(context).pushReplacementNamed(AppRoutes.home);
+  }
+
+  BadgeDefinition? _findBadge(String id) {
+    for (final badge in allBadges) {
+      if (badge.id == id) return badge;
+    }
+    return null;
   }
 
   @override

@@ -7,6 +7,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
+import '../../shared/widgets/pulse_ring.dart';
 import 'day_path_provider.dart';
 
 /// Approximate per-row height used only to estimate the current day's
@@ -212,64 +213,7 @@ class _DayCircle extends StatelessWidget {
 
     if (!isCurrent) return circle;
 
-    return _PulseRing(color: palette.teal, size: size, child: circle);
+    return PulseRing(color: palette.teal, size: size, child: circle);
   }
 }
 
-/// A soft pulsing ring behind the current-day node — the only place in
-/// the app that needs a looping "you are here" animation, so a small
-/// self-contained AnimatedBuilder opacity/scale pulse (no shared
-/// animation widget exists elsewhere to reuse) is the right scope here.
-class _PulseRing extends StatefulWidget {
-  const _PulseRing({required this.color, required this.size, required this.child});
-
-  final Color color;
-  final double size;
-  final Widget child;
-
-  @override
-  State<_PulseRing> createState() => _PulseRingState();
-}
-
-class _PulseRingState extends State<_PulseRing>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final scale = 1.0 + _controller.value * 0.18;
-        final opacity = 0.35 * (1 - _controller.value);
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Transform.scale(
-              scale: scale,
-              child: Container(
-                width: widget.size,
-                height: widget.size,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: widget.color.withValues(alpha: opacity),
-                ),
-              ),
-            ),
-            child!,
-          ],
-        );
-      },
-      child: widget.child,
-    );
-  }
-}

@@ -203,7 +203,7 @@ void main() {
           now: now.subtract(const Duration(days: 1)));
 
       final preview = await container.read(gardenPreviewProvider.future);
-      expect(preview.states, ['wilting']);
+      expect(preview.states, [GardenState.wilting]);
       expect(preview.totalNeedingCare, 1);
     });
 

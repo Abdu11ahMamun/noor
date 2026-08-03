@@ -10,6 +10,7 @@ import 'package:noor/core/router/app_router.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/day_path/day_path_screen.dart';
 import 'package:noor/features/learn/learn_hub_screen.dart';
+import 'package:noor/features/names/tasbih_ring_screen.dart';
 
 void main() {
   late AppDatabase db;
@@ -85,6 +86,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(DayPathScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'tapping the unlocked names card navigates to the real '
+      'TasbihRingScreen (TRACKER Sprint 4.4)', (tester) async {
+    await pumpHub(tester);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(S.namesOfAllah));
+    // TasbihRingScreen's current-bead ring pulses forever, so a bounded
+    // pump is used instead of pumpAndSettle (same reasoning as Day Path).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.byType(TasbihRingScreen), findsOneWidget);
   });
 
   testWidgets('tapping a locked card does not navigate', (tester) async {

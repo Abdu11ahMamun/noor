@@ -9,6 +9,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
+import '../../shared/widgets/garden_dots_strip.dart';
 import 'home_provider.dart';
 
 /// Brightness-derived color roles for this screen. AppTextStyles bakes in
@@ -281,20 +282,8 @@ class _GardenStripCard extends StatelessWidget {
   final _Palette palette;
   final GardenPreview preview;
 
-  Color _dotColor(String state) {
-    switch (state) {
-      case 'wilting':
-        return AppColors.rubric;
-      case 'fading':
-        return AppColors.goldLight;
-      default:
-        return AppColors.sage;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final needsCare = preview.totalNeedingCare > 0;
     return GestureDetector(
       onTap: () => Navigator.of(context).pushNamed(AppRoutes.journey),
       child: Container(
@@ -304,38 +293,7 @@ class _GardenStripCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: palette.cardBorder, width: 1),
         ),
-        child: Row(
-          children: [
-            Text(
-              S.gardenTitle,
-              style: AppTextStyles.bnCaption.colored(palette.teal),
-            ),
-            const SizedBox(width: 8),
-            for (final state in preview.states)
-              Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: _dotColor(state),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            const Spacer(),
-            Flexible(
-              child: Text(
-                needsCare
-                    ? '${toBn(preview.totalNeedingCare)}${S.gardenNeedsCare}'
-                    : S.gardenAllHealthy,
-                textAlign: TextAlign.right,
-                style: AppTextStyles.bnCaption
-                    .colored(needsCare ? AppColors.rubric : AppColors.sage),
-              ),
-            ),
-          ],
-        ),
+        child: GardenDotsStrip(preview: preview, titleColor: palette.teal),
       ),
     );
   }

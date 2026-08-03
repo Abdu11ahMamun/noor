@@ -332,6 +332,98 @@ void main() {
     });
   });
 
+  group('getAllGardenPlants', () {
+    late WordsRepository wordsRepo;
+
+    setUp(() async {
+      wordsRepo = WordsRepository(db);
+      await db.batch((b) {
+        b.insertAll(db.words, [
+          for (var i = 1; i <= 4; i++)
+            WordsCompanion.insert(
+              arabic: 'ك$i',
+              transliteration: 't$i',
+              banglaMeaning: 'অর্থ$i',
+              englishMeaning: 'meaning$i',
+              wordType: i.isEven ? 'ক্রিয়া' : 'বিশেষ্য',
+              occurrenceCount: 10,
+              dayNumber: i,
+              orderInDay: 1,
+            ),
+        ]);
+      });
+    });
+
+    test(
+        'bucket 1 IS included — this is deliberately NOT the bucket >= 2 '
+        '"known" rule used everywhere else (Learn Hub, getLearnedWordCount, '
+        'getLearnedOccurrenceSum) — a regression here (e.g. someone later '
+        '"fixing" this to match) must fail this test', () async {
+      final words = await wordsRepo.getAllWords();
+      // bucket 1 (hard, never advanced) / 2 / 3 / M(6).
+      await repo.recordInitialLearning(
+          'w:${words[0].id}', InitialConfidence.hard, now: now);
+      await repo.recordInitialLearning(
+          'w:${words[1].id}', InitialConfidence.okay, now: now);
+      await repo.recordInitialLearning(
+          'w:${words[2].id}', InitialConfidence.easy, now: now);
+      await seedAtBucket('w:${words[3].id}', 6);
+
+      final plants = await repo.getAllGardenPlants(wordsRepo, now: now);
+
+      expect(plants.map((p) => p.bucket).toSet(), {1, 2, 3, 6},
+          reason: 'bucket 1 must appear — the garden shows every '
+              'attempted word, not just "known" (bucket >= 2) ones');
+      expect(plants, hasLength(4));
+    });
+
+    test('carries word data through (arabic, banglaMeaning, wordType, '
+        'dayNumber)', () async {
+      final words = await wordsRepo.getAllWords();
+      await repo.recordInitialLearning(
+          'w:${words[0].id}', InitialConfidence.hard, now: now);
+
+      final plants = await repo.getAllGardenPlants(wordsRepo, now: now);
+      final plant = plants.single;
+
+      expect(plant.wordId, words[0].id);
+      expect(plant.arabic, words[0].arabic);
+      expect(plant.banglaMeaning, words[0].banglaMeaning);
+      expect(plant.wordType, words[0].wordType);
+      expect(plant.dayNumber, words[0].dayNumber);
+    });
+
+    test('carries the classified garden state through, matching '
+        'classifyGardenState exactly', () async {
+      final words = await wordsRepo.getAllWords();
+      // Overdue → wilting.
+      await repo.recordInitialLearning(
+        'w:${words[0].id}',
+        InitialConfidence.hard,
+        now: now.subtract(const Duration(days: 5)),
+      );
+
+      final plants = await repo.getAllGardenPlants(wordsRepo, now: now);
+      expect(plants.single.state, GardenState.wilting);
+    });
+
+    test('ignores non-"w:" refs (refrains/names)', () async {
+      final words = await wordsRepo.getAllWords();
+      await repo.recordInitialLearning(
+          'w:${words[0].id}', InitialConfidence.okay, now: now);
+      await repo.recordInitialLearning('r:1', InitialConfidence.easy,
+          now: now);
+      await repo.recordInitialLearning('n:1', InitialConfidence.easy,
+          now: now);
+
+      expect(await repo.getAllGardenPlants(wordsRepo, now: now), hasLength(1));
+    });
+
+    test('empty reviews table → empty list', () async {
+      expect(await repo.getAllGardenPlants(wordsRepo, now: now), isEmpty);
+    });
+  });
+
   group('getGardenPreview', () {
     test('all 3 states classified correctly', () async {
       // wilting: overdue by 2 days.
@@ -346,7 +438,7 @@ void main() {
 
       final preview = await repo.getGardenPreview(now: now);
 
-      expect(preview.states, ['wilting', 'fading', 'healthy']);
+      expect(preview.states, [GardenState.wilting, GardenState.fading, GardenState.healthy]);
       expect(preview.totalNeedingCare, 1);
     });
 
@@ -362,7 +454,7 @@ void main() {
 
       expect(preview.states, hasLength(5),
           reason: 'sample is capped at the default limit');
-      expect(preview.states.every((s) => s == 'wilting'), isTrue);
+      expect(preview.states.every((s) => s == GardenState.wilting), isTrue);
       expect(preview.totalNeedingCare, 8,
           reason: 'the count must reflect all 8, not just the 5 sampled');
     });
@@ -392,7 +484,7 @@ void main() {
       final due = await (repo.getGardenPreview(now: now));
       // w:2 (3 days overdue) is more overdue than w:1 (1 day) — its
       // nextDueAt is earlier, so it must come first.
-      expect(due.states, ['wilting', 'wilting']); // both wilting; order
+      expect(due.states, [GardenState.wilting, GardenState.wilting]); // both wilting; order
       // checked via the repository's own due-ordering query directly:
       final ordered = await repo.getDueReviews(now);
       expect(ordered.map((r) => r.wordRef).toList(), ['w:2', 'w:1']);

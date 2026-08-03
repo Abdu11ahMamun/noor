@@ -34,6 +34,10 @@ class S {
   static const gardenTitle = '🌱 আপনার শব্দ বাগান';
   static const gardenNeedsCare = 'টি গাছের যত্ন প্রয়োজন →';
   static const gardenAllHealthy = 'সব গাছ সতেজ ✓';
+  static const gardenHealthy = 'সতেজ';
+  static const gardenFading = 'যত্ন প্রয়োজন শীঘ্রই';
+  static const gardenWilting = 'যত্নের প্রয়োজন';
+  static const gardenNotYetLearned = 'এখনো শেখা হয়নি';
   static const dailySpark = '✦ আজকের চেনা মুহূর্ত';
   static const didYouKnow = 'জানেন কি?';
   static const todayLessonDone = 'আজকের পাঠ সম্পন্ন ✓';
@@ -93,6 +97,9 @@ class S {
   static const learnedSuffix = ' শেখা';
   static const wordBridgeCaption = 'আপনি ইতিমধ্যে এই শব্দগুলো জানেন';
 
+  // ─── Word Detail ──────────────────────────────────
+  static const whereLearned = 'কোথায় শিখেছি';
+
   // ─── Games ────────────────────────────────────────
   static const games = 'খেলা';
   static const scramble = 'শব্দ সাজাই';
@@ -105,6 +112,10 @@ class S {
   static const badges = 'ব্যাজসমূহ';
   static const shareCard = 'শেয়ার কার্ড তৈরি করি';
   static const careForAll = 'সব যত্ন নিই →';
+  static const learnedWordsLabel = 'শেখা শব্দ';
+  static const gardenPlantsLabel = 'বাগানের গাছ';
+  static const badgeSystemComingSoon = 'ব্যাজ সিস্টেম শীঘ্রই আসছে';
+  static const seeAll = 'সব দেখি →';
 
   // ─── Tasbih ───────────────────────────────────────
   static const tasbihJourney = '৯৯ নামের তসবীহ যাত্রা';

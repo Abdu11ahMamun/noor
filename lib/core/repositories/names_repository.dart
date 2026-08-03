@@ -37,6 +37,30 @@ class NamesRepository {
     }
     return count;
   }
+
+  /// The "current" tasbih bead — the lowest [Name99.position] whose
+  /// review (`n:<id>`, keyed by the row's own id, not its position) is
+  /// missing or below bucket 2 (TRACKER Sprint 4.4). Purely position-based
+  /// — unlike [WordsRepository.getCurrentDayNumber], there's no "day"
+  /// concept here, so this is written fresh rather than adapted from it.
+  ///
+  /// If every seeded name is already counted, falls through to
+  /// `names.length + 1` clamped to 99 — the real maximum, so a fully
+  /// completed 99-name table correctly returns 99 (not 100), while a
+  /// smaller seeded set (as in tests) still returns "one past the last
+  /// seeded position" rather than always jumping to 99.
+  Future<int> getCurrentBeadPosition() async {
+    final names = await getAllNames();
+
+    final reviews = await _db.select(_db.reviews).get();
+    final bucketByRef = {for (final r in reviews) r.wordRef: r.bucket};
+
+    for (final name in names) {
+      final bucket = bucketByRef['n:${name.id}'];
+      if (bucket == null || bucket < 2) return name.position;
+    }
+    return (names.length + 1).clamp(1, 99);
+  }
 }
 
 final namesRepositoryProvider = Provider<NamesRepository>(

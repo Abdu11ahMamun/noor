@@ -4,11 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
+import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/router/app_router.dart';
 import 'package:noor/features/day_path/day_path_screen.dart';
 import 'package:noor/features/flashcard/flashcard_screen.dart';
+import 'package:noor/features/journey/badges_screen.dart';
+import 'package:noor/features/journey/garden_screen.dart';
+import 'package:noor/features/journey/share_card_screen.dart';
+import 'package:noor/features/names/tasbih_ring_screen.dart';
 import 'package:noor/features/refrains/refrain_detail_screen.dart';
 import 'package:noor/features/refrains/refrains_hub_screen.dart';
+import 'package:noor/features/surahs/surah_list_screen.dart';
+import 'package:noor/features/surahs/surah_reader_screen.dart';
 import 'package:noor/shared/widgets/bottom_nav_shell.dart';
 
 void main() {
@@ -50,19 +57,23 @@ void main() {
       // real RefrainsHubScreen (TRACKER Sprint 4.2); AppRoutes.refrainDetail
       // is also built now but still shows a placeholder with no arguments,
       // see the dedicated tests below (same pattern as AppRoutes.quiz).
+      // AppRoutes.surahs / AppRoutes.surahReader are the same story as
+      // refrains/refrainDetail, now with the real screens (Sprint 4.3).
+      // AppRoutes.names is NOT here either — it now resolves to the real
+      // TasbihRingScreen (Sprint 4.4), see the dedicated test below (its
+      // pulsing current-bead ring means pumpAndSettle can't be used).
+      // AppRoutes.journey / AppRoutes.garden are also NOT here — journey
+      // now resolves to the real BottomNavShell(initialIndex: 3) and
+      // garden to the real GardenScreen (Sprint 5.1), see the dedicated
+      // tests below. AppRoutes.badges / AppRoutes.shareCard are NOT here
+      // either — both now resolve to the real BadgesScreen/ShareCardScreen
+      // (Sprint 5.2/5.3b), see the dedicated tests below.
       AppRoutes.learn,
-      AppRoutes.surahs,
-      AppRoutes.surahReader,
-      AppRoutes.names,
       AppRoutes.nameDetail,
       AppRoutes.games,
       AppRoutes.scramble,
       AppRoutes.memoryMatch,
       AppRoutes.dailyChallenge,
-      AppRoutes.journey,
-      AppRoutes.garden,
-      AppRoutes.badges,
-      AppRoutes.shareCard,
       AppRoutes.tasbih,
       AppRoutes.settings,
       AppRoutes.about,
@@ -157,6 +168,80 @@ void main() {
     navigator.pushReplacementNamed(AppRoutes.refrainDetail);
     await tester.pumpAndSettle();
     expect(find.textContaining('শীঘ্রই আসছে'), findsOneWidget);
+  });
+
+  testWidgets('surahs route renders the real SurahListScreen', (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.surahs);
+    await tester.pumpAndSettle();
+    expect(find.byType(SurahListScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'surahReader route threads an int id argument through to '
+      'SurahReaderScreen, falls back to a placeholder without one',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+
+    navigator.pushReplacementNamed(AppRoutes.surahReader, arguments: 3);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SurahReaderScreen>(find.byType(SurahReaderScreen)).surahId,
+      3,
+    );
+
+    navigator.pushReplacementNamed(AppRoutes.surahReader);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('শীঘ্রই আসছে'), findsOneWidget);
+  });
+
+  testWidgets('names route renders the real TasbihRingScreen', (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.names);
+    // TasbihRingScreen's current-bead ring pulses forever, so a bounded
+    // pump is used instead of pumpAndSettle (same reasoning as Day Path).
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(TasbihRingScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'journey route renders BottomNavShell on the আমার যাত্রা tab (index 3)',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.journey);
+    // BottomNavShell's আমার যাত্রা tab embeds JourneyScreen, whose garden
+    // strip pulses no animation itself but the shell keeps every tab
+    // alive in an IndexedStack — a bounded pump is used defensively,
+    // matching the pattern for every other screen with any provider
+    // that resolves asynchronously.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(BottomNavShell), findsOneWidget);
+    expect(find.text(S.badges), findsOneWidget);
+  });
+
+  testWidgets('garden route renders the real GardenScreen', (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.garden);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(GardenScreen), findsOneWidget);
+  });
+
+  testWidgets('badges route renders the real BadgesScreen', (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.badges);
+    await tester.pumpAndSettle();
+    expect(find.byType(BadgesScreen), findsOneWidget);
+  });
+
+  testWidgets('shareCard route renders the real ShareCardScreen',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.shareCard);
+    await tester.pumpAndSettle();
+    expect(find.byType(ShareCardScreen), findsOneWidget);
   });
 
   testWidgets('splash route renders the real splash screen', (tester) async {

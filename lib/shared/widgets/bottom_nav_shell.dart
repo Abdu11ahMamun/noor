@@ -4,6 +4,7 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/journey/journey_screen.dart';
 import '../../features/learn/learn_hub_screen.dart';
 import 'coming_soon_placeholder.dart';
 
@@ -27,14 +28,21 @@ class _TabDef {
 /// show the SAME `ComingSoonPlaceholder` widget the router uses for
 /// those routes, embedded directly rather than navigated to.
 class BottomNavShell extends StatefulWidget {
-  const BottomNavShell({super.key});
+  const BottomNavShell({super.key, this.initialIndex = 0});
+
+  /// Which tab to land on — used by [AppRoutes.journey] (pushed from
+  /// Home's garden strip) to open directly on আমার যাত্রা instead of
+  /// always restarting at হোম, matching [AppRoutes.home]/[AppRoutes.shell]'s
+  /// existing "route → full shell" pattern rather than pushing a bare
+  /// content-only widget with no bottom nav chrome.
+  final int initialIndex;
 
   @override
   State<BottomNavShell> createState() => _BottomNavShellState();
 }
 
 class _BottomNavShellState extends State<BottomNavShell> {
-  int _index = 0;
+  late int _index = widget.initialIndex;
 
   late final List<_TabDef> _tabs = [
     const _TabDef(
@@ -52,10 +60,10 @@ class _BottomNavShellState extends State<BottomNavShell> {
       icon: Icons.extension_outlined,
       body: const ComingSoonPlaceholder(pageName: S.navGames),
     ),
-    _TabDef(
+    const _TabDef(
       label: S.navJourney,
       icon: Icons.eco_outlined,
-      body: const ComingSoonPlaceholder(pageName: S.navJourney),
+      body: JourneyScreen(),
     ),
   ];
 

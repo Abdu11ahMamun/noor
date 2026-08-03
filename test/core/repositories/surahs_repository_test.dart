@@ -327,4 +327,73 @@ void main() {
       expect(await repo.getCompletedSurahCount(), 1);
     });
   });
+
+  group('getAyahTranslation', () {
+    test('returns the translation for the given surah/ayah', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      await seedTranslation(surahId, 1, 'প্রথম আয়াতের অনুবাদ');
+      await seedTranslation(surahId, 2, 'দ্বিতীয় আয়াতের অনুবাদ');
+
+      expect((await repo.getAyahTranslation(surahId, 1))?.banglaText,
+          'প্রথম আয়াতের অনুবাদ');
+      expect((await repo.getAyahTranslation(surahId, 2))?.banglaText,
+          'দ্বিতীয় আয়াতের অনুবাদ');
+    });
+
+    test('no translation seeded → null, not an error', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      expect(await repo.getAyahTranslation(surahId, 1), isNull);
+    });
+  });
+
+  group('getSurahKnownPercent', () {
+    test(
+        'unlinked words affect the ratio neither as known nor unknown — '
+        'only linked words count toward numerator and denominator',
+        () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا'); // linked, known
+      final w2 = await seedWord('ب'); // linked, NOT known
+      await seedSurahWord(
+          surahId: surahId, ayahNo: 1, wordPosition: 1, linkedWordId: w1);
+      await seedSurahWord(
+          surahId: surahId, ayahNo: 1, wordPosition: 2, linkedWordId: w2);
+      // 3 unlinked (particle) words — must not shift the ratio either way.
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 3);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 4);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 5);
+      await markKnown(w1);
+
+      // 1 known / 2 linked = 50%, NOT 1/5 = 20% — proves the 3 unlinked
+      // words were excluded from the denominator, not counted as unknown.
+      expect(await repo.getSurahKnownPercent(surahId), 50.0);
+    });
+
+    test('a surah with zero linked words → 0.0, not a divide-by-zero '
+        'crash', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1);
+
+      expect(await repo.getSurahKnownPercent(surahId), 0.0);
+    });
+
+    test('a surah with no words seeded at all → 0.0', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      expect(await repo.getSurahKnownPercent(surahId), 0.0);
+    });
+
+    test('every linked word known → 100.0', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      await seedSurahWord(
+          surahId: surahId, ayahNo: 1, wordPosition: 1, linkedWordId: w1);
+      await seedSurahWord(
+          surahId: surahId, ayahNo: 1, wordPosition: 2, linkedWordId: w2);
+      await markKnown(w1);
+      await markKnown(w2);
+
+      expect(await repo.getSurahKnownPercent(surahId), 100.0);
+    });
+  });
 }

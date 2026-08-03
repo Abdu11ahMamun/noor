@@ -9,6 +9,7 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
+import '../../shared/widgets/gold_pill.dart';
 import '../quiz/quiz_screen.dart';
 
 const _placeholderAyah = 'قُلْ هُوَ اللَّهُ أَحَدٌ';
@@ -279,7 +280,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           alignment: WrapAlignment.center,
           spacing: 8,
           children: [
-            if (hasRoot) _GoldPill(text: word.root!),
+            if (hasRoot) GoldPill(text: word.root!),
             _Chip(text: word.wordType),
           ],
         ),
@@ -439,28 +440,6 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _GoldPill extends StatelessWidget {
-  const _GoldPill({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.gold.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.gold, width: 1),
-      ),
-      child: Text(
-        text,
-        style: AppTextStyles.arabicInline.colored(AppColors.gold).sized(16).weighted(FontWeight.bold),
       ),
     );
   }

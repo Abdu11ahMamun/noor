@@ -68,6 +68,12 @@ class SurahsRepository {
         .get();
   }
 
+  Future<AyahTranslation?> getAyahTranslation(int surahId, int ayahNo) {
+    return (_db.select(_db.ayahTranslations)
+          ..where((t) => t.surahId.equals(surahId) & t.ayahNo.equals(ayahNo)))
+        .getSingleOrNull();
+  }
+
   /// The "known-word %" threshold for an ayah to qualify as today's spark
   /// (master spec §Home: "≥60% of word lemmas are in the user's learned
   /// set").
@@ -169,6 +175,29 @@ class SurahsRepository {
       if (allKnown) completed++;
     }
     return completed;
+  }
+
+  /// Percent of [surahId]'s vocab-linked words that are known (bucket >=
+  /// 2) — the Surah Reader's completion-card stat (TRACKER Sprint 4.3).
+  /// Same known-word definition as [getDailyAyahSpark]/
+  /// [getCompletedSurahCount]: words with no `linkedWordId` are excluded
+  /// from both the numerator AND the denominator (not counted as
+  /// "unknown") — this only measures vocabulary genuinely tracked by the
+  /// SRS, not raw word coverage of the ayah text.
+  Future<double> getSurahKnownPercent(int surahId) async {
+    final words = await getSurahWords(surahId);
+    final linked = words.where((w) => w.linkedWordId != null).toList();
+    if (linked.isEmpty) return 0.0;
+
+    final reviews = await _db.select(_db.reviews).get();
+    final bucketByRef = {for (final r in reviews) r.wordRef: r.bucket};
+
+    final knownCount = linked.where((w) {
+      final bucket = bucketByRef['w:${w.linkedWordId}'];
+      return bucket != null && bucket >= 2;
+    }).length;
+
+    return (knownCount / linked.length) * 100;
   }
 }
 

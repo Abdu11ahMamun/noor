@@ -9,18 +9,23 @@ import 'words_repository.dart';
 /// stage 5: কঠিন / মোটামুটি / সহজ). Sets the STARTING bucket only.
 enum InitialConfidence { hard, okay, easy }
 
+/// A review's due-date urgency — the single garden-status classification
+/// shared by the Home strip, the full Garden screen, and the Word Detail
+/// sheet (see [ReviewsRepository.classifyGardenState]).
+enum GardenState { wilting, fading, healthy }
+
 /// Simplified garden-teaser data for the Home screen (TRACKER Sprint 2.3)
 /// — full illustrated plants are Sprint 5; this is just colored dots.
 ///
-/// `states` is one of 'wilting' | 'fading' | 'healthy' per sampled
-/// review, oldest/most-overdue first. `totalNeedingCare` counts overdue
-/// reviews across the WHOLE table, not just the (possibly truncated)
-/// sample — the "৫টি গাছের যত্ন প্রয়োজন" caption must stay accurate even
-/// when more than [GardenPreview.states]'s length are actually overdue.
+/// `states` is one [GardenState] per sampled review, oldest/most-overdue
+/// first. `totalNeedingCare` counts overdue reviews across the WHOLE
+/// table, not just the (possibly truncated) sample — the "৫টি গাছের যত্ন
+/// প্রয়োজন" caption must stay accurate even when more than
+/// [GardenPreview.states]'s length are actually overdue.
 class GardenPreview {
   const GardenPreview({required this.states, required this.totalNeedingCare});
 
-  final List<String> states;
+  final List<GardenState> states;
   final int totalNeedingCare;
 }
 
@@ -212,23 +217,31 @@ class ReviewsRepository {
     return ids;
   }
 
+  /// Classifies a single review's due-date urgency into
+  /// wilting/fading/healthy — the single source of truth for garden-status
+  /// classification, shared between [getGardenPreview] and the Word
+  /// Detail sheet (which needs the same classification for one word at a
+  /// time, not a sampled batch).
+  GardenState classifyGardenState(Review review, {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    final fadingCutoff = at.add(const Duration(hours: 24));
+    if (review.nextDueAt.isBefore(at)) return GardenState.wilting;
+    if (review.nextDueAt.isBefore(fadingCutoff)) return GardenState.fading;
+    return GardenState.healthy;
+  }
+
   /// Up to [limit] reviews, oldest-due first (naturally puts anything
   /// overdue ahead of anything merely soon-due, since overdue timestamps
   /// sort earliest), classified into wilting/fading/healthy.
   Future<GardenPreview> getGardenPreview({int limit = 5, DateTime? now}) async {
     final at = now ?? DateTime.now();
-    final fadingCutoff = at.add(const Duration(hours: 24));
 
     final sample = await (_db.select(_db.reviews)
           ..orderBy([(r) => OrderingTerm.asc(r.nextDueAt)])
           ..limit(limit))
         .get();
 
-    final states = sample.map((r) {
-      if (r.nextDueAt.isBefore(at)) return 'wilting';
-      if (r.nextDueAt.isBefore(fadingCutoff)) return 'fading';
-      return 'healthy';
-    }).toList();
+    final states = sample.map((r) => classifyGardenState(r, now: at)).toList();
 
     final countExp = _db.reviews.wordRef.count();
     final query = _db.selectOnly(_db.reviews)
@@ -241,6 +254,73 @@ class ReviewsRepository {
       totalNeedingCare: row.read(countExp) ?? 0,
     );
   }
+
+  /// Every attempted vocab word as a full garden plant, for the full
+  /// Garden screen (TRACKER Sprint 5.1) — as opposed to [getGardenPreview]'s
+  /// small sampled strip for the Home screen.
+  ///
+  /// Deliberately includes bucket 1 (attempted but not yet "known") — the
+  /// garden metaphor is about every word ever planted, including ones
+  /// currently wilting or struggling, which is the whole point of
+  /// showing it. This is NOT the same inclusion rule as "known" elsewhere
+  /// in the app (bucket >= 2, e.g. [WordsRepository.getLearnedWordCount]);
+  /// do not "fix" this to match that pattern.
+  Future<List<GardenPlant>> getAllGardenPlants(
+    WordsRepository wordsRepo, {
+    DateTime? now,
+  }) async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(1))).get();
+
+    final plants = <GardenPlant>[];
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      final id = int.tryParse(row.wordRef.substring(2));
+      if (id == null) continue;
+      final word = await wordsRepo.getWordById(id);
+      if (word == null) continue;
+
+      plants.add(
+        GardenPlant(
+          wordId: id,
+          arabic: word.arabic,
+          banglaMeaning: word.banglaMeaning,
+          wordType: word.wordType,
+          bucket: row.bucket,
+          state: classifyGardenState(row, now: now),
+          dayNumber: word.dayNumber,
+        ),
+      );
+    }
+    return plants;
+  }
+}
+
+/// One learned/attempted word rendered as a garden plant (TRACKER Sprint
+/// 5.1). `wordType` drives the plant "species" per the master spec
+/// (noun/verb/particle/proper-noun get different shapes) — that
+/// rendering choice belongs to the Garden screen, this just passes the
+/// data through. `dayNumber` is for grouping plants into "beds" by the
+/// day range they were learned in.
+class GardenPlant {
+  const GardenPlant({
+    required this.wordId,
+    required this.arabic,
+    required this.banglaMeaning,
+    required this.wordType,
+    required this.bucket,
+    required this.state,
+    required this.dayNumber,
+  });
+
+  final int wordId;
+  final String arabic;
+  final String banglaMeaning;
+  final String wordType;
+  final int bucket;
+  final GardenState state;
+  final int dayNumber;
 }
 
 final reviewsRepositoryProvider = Provider<ReviewsRepository>(

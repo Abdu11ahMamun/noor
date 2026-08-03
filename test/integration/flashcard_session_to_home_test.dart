@@ -148,6 +148,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quiz_finish')));
     await tester.pumpAndSettle();
 
+    // Learning 2 brand-new words crosses the "first_sprout" badge
+    // threshold (TRACKER Sprint 5.2) — the ceremony dialog fires before
+    // navigating home, so dismiss it here like a real user would.
+    if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+      expect(find.text('প্রথম চারা'), findsOneWidget);
+      await tester.tap(find.text(S.alhamdulillah));
+      await tester.pumpAndSettle();
+    }
+
     // ── A sessions row now exists with REAL, non-zero numbers ────────
     final sessions = await db.select(db.sessions).get();
     expect(sessions, hasLength(1));
