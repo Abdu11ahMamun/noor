@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/day_path/day_path_screen.dart';
 import '../../features/flashcard/flashcard_screen.dart';
+import '../../features/games/scramble_screen.dart';
 import '../../features/journey/badges_screen.dart';
 import '../../features/journey/garden_screen.dart';
 import '../../features/journey/share_card_screen.dart';
@@ -133,6 +134,8 @@ class AppRouter {
         return const BottomNavShell(initialIndex: 3);
       case AppRoutes.garden:
         return const GardenScreen();
+      case AppRoutes.scramble:
+        return const ScrambleScreen();
 
       // ── Not built yet → shared placeholder ─────────────────────────
       case AppRoutes.sessionComplete:
@@ -142,9 +145,12 @@ class AppRouter {
       case AppRoutes.nameDetail:
         return const ComingSoonPlaceholder(pageName: S.namesOfAllah);
       case AppRoutes.games:
+        // খেলা tab's own body is the real GamesHubScreen (BottomNavShell) —
+        // this named route is unreachable in normal navigation, same as
+        // AppRoutes.learn/journey; kept as a placeholder so the route
+        // inventory entry still resolves to something if ever pushed
+        // directly.
         return const ComingSoonPlaceholder(pageName: S.games);
-      case AppRoutes.scramble:
-        return const ComingSoonPlaceholder(pageName: S.scramble);
       case AppRoutes.memoryMatch:
         return const ComingSoonPlaceholder(pageName: S.memoryMatch);
       case AppRoutes.dailyChallenge:

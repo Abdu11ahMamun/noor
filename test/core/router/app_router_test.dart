@@ -8,6 +8,7 @@ import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/router/app_router.dart';
 import 'package:noor/features/day_path/day_path_screen.dart';
 import 'package:noor/features/flashcard/flashcard_screen.dart';
+import 'package:noor/features/games/scramble_screen.dart';
 import 'package:noor/features/journey/badges_screen.dart';
 import 'package:noor/features/journey/garden_screen.dart';
 import 'package:noor/features/journey/share_card_screen.dart';
@@ -67,11 +68,16 @@ void main() {
       // garden to the real GardenScreen (Sprint 5.1), see the dedicated
       // tests below. AppRoutes.badges / AppRoutes.shareCard are NOT here
       // either — both now resolve to the real BadgesScreen/ShareCardScreen
-      // (Sprint 5.2/5.3b), see the dedicated tests below.
+      // (Sprint 5.2/5.3b). AppRoutes.scramble is NOT here either — it now
+      // resolves to the real ScrambleScreen (Sprint 6.1), see the
+      // dedicated tests below. AppRoutes.games itself stays a placeholder
+      // — খেলা tab's own body is the real GamesHubScreen inside
+      // BottomNavShell (see bottom_nav_shell_test.dart), so this named
+      // route is unreachable in normal navigation, same as
+      // AppRoutes.learn/journey.
       AppRoutes.learn,
       AppRoutes.nameDetail,
       AppRoutes.games,
-      AppRoutes.scramble,
       AppRoutes.memoryMatch,
       AppRoutes.dailyChallenge,
       AppRoutes.tasbih,
@@ -242,6 +248,14 @@ void main() {
     navigator.pushReplacementNamed(AppRoutes.shareCard);
     await tester.pumpAndSettle();
     expect(find.byType(ShareCardScreen), findsOneWidget);
+  });
+
+  testWidgets('scramble route renders the real ScrambleScreen',
+      (tester) async {
+    final navigator = await pumpApp(tester);
+    navigator.pushReplacementNamed(AppRoutes.scramble);
+    await tester.pumpAndSettle();
+    expect(find.byType(ScrambleScreen), findsOneWidget);
   });
 
   testWidgets('splash route renders the real splash screen', (tester) async {

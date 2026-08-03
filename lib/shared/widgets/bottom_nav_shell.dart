@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../features/games/games_hub_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/journey/journey_screen.dart';
 import '../../features/learn/learn_hub_screen.dart';
-import 'coming_soon_placeholder.dart';
 
 class _TabDef {
   const _TabDef({required this.label, required this.icon, required this.body});
@@ -24,9 +24,9 @@ class _TabDef {
 
 /// The 4-tab shell (TRACKER Sprint 2.1 / Part B page 07). Tabs are kept
 /// alive as IndexedStack siblings — switching tabs never pushes a route,
-/// it just changes which sibling is visible — so শেখা/খেলা/আমার যাত্রা
-/// show the SAME `ComingSoonPlaceholder` widget the router uses for
-/// those routes, embedded directly rather than navigated to.
+/// it just changes which sibling is visible. As of Sprint 6.1 all 4 tabs
+/// now embed their real content screens directly (no tab still falls back
+/// to `ComingSoonPlaceholder`).
 class BottomNavShell extends StatefulWidget {
   const BottomNavShell({super.key, this.initialIndex = 0});
 
@@ -55,10 +55,10 @@ class _BottomNavShellState extends State<BottomNavShell> {
       icon: Icons.menu_book_outlined,
       body: LearnHubScreen(),
     ),
-    _TabDef(
+    const _TabDef(
       label: S.navGames,
       icon: Icons.extension_outlined,
-      body: const ComingSoonPlaceholder(pageName: S.navGames),
+      body: GamesHubScreen(),
     ),
     const _TabDef(
       label: S.navJourney,

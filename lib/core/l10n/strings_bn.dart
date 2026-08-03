@@ -106,6 +106,11 @@ class S {
   static const memoryMatch = 'জোড়া মেলাই';
   static const dailyChallenge = 'আজকের ধাঁধা';
   static const learnFirstHint = 'আগে কয়েকটি শব্দ শিখে নিন 🌱';
+  static const scrambleNotReady =
+      'আরও কিছু শব্দ শিখুন, তারপর এই খেলাটি খেলতে পারবেন 🌱';
+  static const scrambleClear = 'পরিষ্কার করি';
+  static const scrambleCheck = 'মিলিয়ে দেখি';
+  static const scrambleNewGame = 'নতুন খেলা';
 
   // ─── Journey ──────────────────────────────────────
   static const myJourney = 'আমার যাত্রা';

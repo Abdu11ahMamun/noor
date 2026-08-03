@@ -7,6 +7,7 @@ import 'package:noor/core/database/database_provider.dart';
 import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/theme/app_colors.dart';
 import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/features/games/games_hub_screen.dart';
 import 'package:noor/features/home/home_screen.dart';
 import 'package:noor/features/learn/learn_hub_screen.dart';
 import 'package:noor/shared/widgets/bottom_nav_shell.dart';
@@ -82,6 +83,18 @@ void main() {
     expect(find.byType(BottomNavShell), findsOneWidget);
     expect(find.byType(LearnHubScreen), findsOneWidget);
     expect(find.text(S.vocab), findsOneWidget);
+  });
+
+  testWidgets(
+      'খেলা tab embeds the real GamesHubScreen (TRACKER Sprint 6.1 — was '
+      'the last ComingSoonPlaceholder tab)', (tester) async {
+    await pumpShell(tester);
+
+    await tester.tap(find.text(S.navGames));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(GamesHubScreen), findsOneWidget);
+    expect(find.text(S.scramble), findsOneWidget);
   });
 
   testWidgets('renders without error in dark theme', (tester) async {

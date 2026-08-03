@@ -396,4 +396,135 @@ void main() {
       expect(await repo.getSurahKnownPercent(surahId), 100.0);
     });
   });
+
+  group('getRandomScrambleAyah', () {
+    test('DB with no words learned at all → null', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+          linkedWordId: w2);
+
+      expect(await repo.getRandomScrambleAyah(), isNull);
+    });
+
+    test(
+        'an ayah with all linked words known (100% ≥ 80%) is returned, '
+        'words in position order', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 999);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      final w3 = await seedWord('ج');
+      await seedSurahWord(surahId: surahId, ayahNo: 3, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 3, wordPosition: 2,
+          linkedWordId: w2);
+      await seedSurahWord(surahId: surahId, ayahNo: 3, wordPosition: 3,
+          linkedWordId: w3);
+      await seedTranslation(surahId, 3, 'অনুবাদ টেস্ট');
+      await markKnown(w1);
+      await markKnown(w2);
+      await markKnown(w3);
+
+      final ayah = await repo.getRandomScrambleAyah();
+      expect(ayah, isNotNull);
+      expect(ayah!.surahId, surahId);
+      expect(ayah.ayahNo, 3);
+      expect(ayah.banglaTranslation, 'অনুবাদ টেস্ট');
+      expect(ayah.wordsInOrder.map((w) => w.wordPosition).toList(), [1, 2, 3]);
+    });
+
+    test(
+        'boundary: exactly 80% qualifies, 75% (just below) does not — '
+        'off-by-one prone, tested precisely', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+
+      // Ayah 1: 5 linked words, 4 known → 4/5 = 0.8 exactly → qualifies.
+      final a1 = await seedWord('ا১');
+      final a2 = await seedWord('ا২');
+      final a3 = await seedWord('ا৩');
+      final a4 = await seedWord('ا৪');
+      final a5 = await seedWord('ا৫');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: a1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+          linkedWordId: a2);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 3,
+          linkedWordId: a3);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 4,
+          linkedWordId: a4);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 5,
+          linkedWordId: a5);
+      await markKnown(a1);
+      await markKnown(a2);
+      await markKnown(a3);
+      await markKnown(a4);
+      // a5 deliberately left unlearned.
+
+      // Ayah 2: 4 linked words, 3 known → 3/4 = 0.75 → just below, excluded.
+      final b1 = await seedWord('ب১');
+      final b2 = await seedWord('ب২');
+      final b3 = await seedWord('ب৩');
+      final b4 = await seedWord('ب৪');
+      await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 1,
+          linkedWordId: b1);
+      await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 2,
+          linkedWordId: b2);
+      await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 3,
+          linkedWordId: b3);
+      await seedSurahWord(surahId: surahId, ayahNo: 2, wordPosition: 4,
+          linkedWordId: b4);
+      await markKnown(b1);
+      await markKnown(b2);
+      await markKnown(b3);
+      // b4 deliberately left unlearned.
+
+      final ayah = await repo.getRandomScrambleAyah();
+      expect(ayah, isNotNull);
+      expect(ayah!.ayahNo, 1,
+          reason: 'only the exactly-80% ayah should qualify, the 75% one '
+              'must not');
+    });
+
+    test('an ayah with only 1 total word never qualifies, even at 100% known',
+        () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await markKnown(w1);
+
+      expect(await repo.getRandomScrambleAyah(), isNull,
+          reason: 'a 1-word ayah cannot be meaningfully scrambled');
+    });
+
+    test('an ayah with zero linked words never qualifies', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2);
+
+      expect(await repo.getRandomScrambleAyah(), isNull);
+    });
+
+    test(
+        'wordsInOrder includes unlinked words too — the puzzle needs the '
+        'FULL ayah text, not just the vocab-tracked subset', () async {
+      final surahId = await seedSurah('সূরা টেস্ট', 1);
+      final w1 = await seedWord('ا');
+      final w2 = await seedWord('ب');
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 1,
+          linkedWordId: w1);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 2,
+          linkedWordId: w2);
+      await seedSurahWord(surahId: surahId, ayahNo: 1, wordPosition: 3);
+      await markKnown(w1);
+      await markKnown(w2);
+
+      final ayah = await repo.getRandomScrambleAyah();
+      expect(ayah, isNotNull);
+      expect(ayah!.wordsInOrder, hasLength(3));
+    });
+  });
 }

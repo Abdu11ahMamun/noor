@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,6 +42,27 @@ class AyahSpark {
   final String banglaTranslation;
   final String surahNameBn;
   final int surahNo;
+}
+
+/// One ayah picked for the Word Scramble game (TRACKER Sprint 6.1) — the
+/// user reconstructs it from shuffled word tiles.
+class ScrambleAyah {
+  const ScrambleAyah({
+    required this.surahId,
+    required this.ayahNo,
+    required this.wordsInOrder,
+    required this.banglaTranslation,
+  });
+
+  final int surahId;
+  final int ayahNo;
+
+  /// Every word in the ayah, in wordPosition order (includes unlinked
+  /// particles/proper-nouns too — the puzzle reconstructs the actual ayah
+  /// text, not just the vocab-tracked subset).
+  final List<SurahWord> wordsInOrder;
+
+  final String banglaTranslation;
 }
 
 class SurahsRepository {
@@ -198,6 +221,72 @@ class SurahsRepository {
     }).length;
 
     return (knownCount / linked.length) * 100;
+  }
+
+  /// Picks a random ayah eligible for the Word Scramble game (TRACKER
+  /// Sprint 6.1): at least [minKnownRatio] (default 80%, per the master
+  /// spec's design intent) of its vocab-linked words are known, using the
+  /// SAME known-word definition as [getSurahKnownPercent]/
+  /// [getDailyAyahSpark] (unlinked words excluded from both numerator and
+  /// denominator — not a third definition of "known"). Ayahs with no
+  /// vocab-linked words at all can't be rated and are skipped, same as
+  /// those two methods.
+  ///
+  /// Also requires at least 2 total words in the ayah (linked or not) — a
+  /// 1-word ayah can't be meaningfully scrambled.
+  ///
+  /// Returns null if nothing qualifies — callers must handle this
+  /// gracefully (an empty-state message), NOT lower the threshold or
+  /// fabricate a fallback ayah.
+  Future<ScrambleAyah?> getRandomScrambleAyah({
+    double minKnownRatio = 0.8,
+  }) async {
+    final allSurahWords = await _db.select(_db.surahWords).get();
+    if (allSurahWords.isEmpty) return null;
+
+    final reviews = await _db.select(_db.reviews).get();
+    final bucketByRef = {for (final r in reviews) r.wordRef: r.bucket};
+    bool isKnown(SurahWord w) {
+      if (w.linkedWordId == null) return false;
+      final bucket = bucketByRef['w:${w.linkedWordId}'];
+      return bucket != null && bucket >= 2;
+    }
+
+    final byAyah = <(int, int), List<SurahWord>>{};
+    for (final w in allSurahWords) {
+      byAyah.putIfAbsent((w.surahId, w.ayahNo), () => []).add(w);
+    }
+
+    final qualifying = <(int, int)>[];
+    for (final entry in byAyah.entries) {
+      final words = entry.value;
+      if (words.length < 2) continue; // can't meaningfully scramble
+
+      final eligible = words.where((w) => w.linkedWordId != null).toList();
+      if (eligible.isEmpty) continue; // nothing to rate
+
+      final knownCount = eligible.where(isKnown).length;
+      final ratio = knownCount / eligible.length;
+      if (ratio < minKnownRatio) continue;
+
+      qualifying.add(entry.key);
+    }
+
+    if (qualifying.isEmpty) return null;
+
+    final chosenKey = qualifying[Random().nextInt(qualifying.length)];
+    final (surahId, ayahNo) = chosenKey;
+    final words = byAyah[chosenKey]!
+      ..sort((a, b) => a.wordPosition.compareTo(b.wordPosition));
+
+    final translationRow = await getAyahTranslation(surahId, ayahNo);
+
+    return ScrambleAyah(
+      surahId: surahId,
+      ayahNo: ayahNo,
+      wordsInOrder: words,
+      banglaTranslation: translationRow?.banglaText ?? '',
+    );
   }
 }
 
