@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../features/about/about_screen.dart';
 import '../../features/day_path/day_path_screen.dart';
 import '../../features/flashcard/flashcard_screen.dart';
+import '../../features/games/daily_challenge_screen.dart';
+import '../../features/games/memory_match_screen.dart';
 import '../../features/games/scramble_screen.dart';
 import '../../features/journey/badges_screen.dart';
 import '../../features/journey/garden_screen.dart';
@@ -11,9 +14,12 @@ import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/refrains/refrain_detail_screen.dart';
 import '../../features/refrains/refrains_hub_screen.dart';
 import '../../features/quiz/quiz_screen.dart';
+import '../../features/session/session_complete_screen.dart';
+import '../../features/settings/settings_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/surahs/surah_list_screen.dart';
 import '../../features/surahs/surah_reader_screen.dart';
+import '../../features/tasbih/pocket_tasbih_screen.dart';
 import '../../shared/widgets/bottom_nav_shell.dart';
 import '../../shared/widgets/coming_soon_placeholder.dart';
 import '../l10n/strings_bn.dart';
@@ -89,9 +95,22 @@ class AppRouter {
           return QuizScreen(
             quizWords: args.quizWords,
             flashcardElapsedSeconds: args.flashcardElapsedSeconds,
+            coverageBeforeSession: args.coverageBeforeSession,
           );
         }
         return const ComingSoonPlaceholder(pageName: 'Quiz');
+      case AppRoutes.sessionComplete:
+        final scArgs = settings.arguments;
+        if (scArgs is SessionCompleteArgs) {
+          return SessionCompleteScreen(
+            newLearned: scArgs.newLearned,
+            correctCount: scArgs.correctCount,
+            totalQuestions: scArgs.totalQuestions,
+            flashcardElapsedSeconds: scArgs.flashcardElapsedSeconds,
+            coverageBeforeSession: scArgs.coverageBeforeSession,
+          );
+        }
+        return const ComingSoonPlaceholder(pageName: S.todayAchievement);
       case AppRoutes.home:
       case AppRoutes.shell:
         // Home and the bottom-nav shell are the same destination — the
@@ -136,10 +155,18 @@ class AppRouter {
         return const GardenScreen();
       case AppRoutes.scramble:
         return const ScrambleScreen();
+      case AppRoutes.memoryMatch:
+        return const MemoryMatchScreen();
+      case AppRoutes.dailyChallenge:
+        return const DailyChallengeScreen();
+      case AppRoutes.tasbih:
+        return const PocketTasbihScreen();
+      case AppRoutes.settings:
+        return const SettingsScreen();
+      case AppRoutes.about:
+        return const AboutScreen();
 
       // ── Not built yet → shared placeholder ─────────────────────────
-      case AppRoutes.sessionComplete:
-        return const ComingSoonPlaceholder(pageName: S.todayAchievement);
       case AppRoutes.learn:
         return const ComingSoonPlaceholder(pageName: S.learn);
       case AppRoutes.nameDetail:
@@ -151,20 +178,10 @@ class AppRouter {
         // inventory entry still resolves to something if ever pushed
         // directly.
         return const ComingSoonPlaceholder(pageName: S.games);
-      case AppRoutes.memoryMatch:
-        return const ComingSoonPlaceholder(pageName: S.memoryMatch);
-      case AppRoutes.dailyChallenge:
-        return const ComingSoonPlaceholder(pageName: S.dailyChallenge);
       case AppRoutes.badges:
         return const BadgesScreen();
       case AppRoutes.shareCard:
         return const ShareCardScreen();
-      case AppRoutes.tasbih:
-        return const ComingSoonPlaceholder(pageName: S.tasbihJourney);
-      case AppRoutes.settings:
-        return const ComingSoonPlaceholder(pageName: S.settings);
-      case AppRoutes.about:
-        return const ComingSoonPlaceholder(pageName: S.about);
       case AppRoutes.wordDetail:
         return const ComingSoonPlaceholder(pageName: S.appName);
 

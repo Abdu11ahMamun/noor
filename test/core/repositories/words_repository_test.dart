@@ -145,6 +145,141 @@ void main() {
     });
   });
 
+  group('getRandomLearnedWords', () {
+    test('fewer than count learned → returns all available, no padding',
+        () async {
+      final all = await repo.getAllWords();
+      final reviewsRepo = ReviewsRepository(db);
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[0].id}', InitialConfidence.okay);
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[1].id}', InitialConfidence.okay);
+      // all[2] deliberately left unlearned.
+
+      final result = await repo.getRandomLearnedWords(count: 6);
+
+      expect(result, hasLength(2));
+      expect(result.map((w) => w.id).toSet(), {all[0].id, all[1].id});
+    });
+
+    test('zero learned words → empty list, not a crash', () async {
+      expect(await repo.getRandomLearnedWords(count: 6), isEmpty);
+    });
+
+    test('only bucket >= 2, w: refs count as learned', () async {
+      final all = await repo.getAllWords();
+      final reviewsRepo = ReviewsRepository(db);
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[0].id}', InitialConfidence.okay); // bucket 2 — counts
+      await reviewsRepo.recordInitialLearning(
+          'w:${all[1].id}', InitialConfidence.hard); // bucket 1 — excluded
+      await reviewsRepo.recordInitialLearning(
+          'r:1', InitialConfidence.easy); // not a w: ref — excluded
+
+      final result = await repo.getRandomLearnedWords(count: 6);
+
+      expect(result.map((w) => w.id).toList(), [all[0].id]);
+    });
+
+    test('6+ learned → returns exactly 6, genuinely varying across calls',
+        () async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      final freshRepo = WordsRepository(freshDb);
+      final reviewsRepo = ReviewsRepository(freshDb);
+
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          for (var i = 1; i <= 10; i++) _word(arabic: 'ك$i', day: 1, order: i),
+        ]);
+      });
+      final all = await freshRepo.getAllWords();
+      for (final w in all) {
+        await reviewsRepo.recordInitialLearning(
+            'w:${w.id}', InitialConfidence.okay);
+      }
+
+      final orders = <String>{};
+      for (var trial = 0; trial < 10; trial++) {
+        final result = await freshRepo.getRandomLearnedWords(count: 6);
+        expect(result, hasLength(6));
+        orders.add(result.map((w) => w.id).join(','));
+      }
+
+      expect(orders.length, greaterThan(1),
+          reason: 'across 10 calls with 10 candidates for 6 slots, the '
+              'selection should genuinely vary — a fixed/non-random '
+              'selection would produce the same result every time');
+    });
+  });
+
+  group('getDailyChallengeWords', () {
+    Future<WordsRepository> repoWithLearnedWords(int count) async {
+      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      final freshRepo = WordsRepository(freshDb);
+      final reviewsRepo = ReviewsRepository(freshDb);
+
+      await freshDb.batch((b) {
+        b.insertAll(freshDb.words, [
+          for (var i = 1; i <= count; i++) _word(arabic: 'ك$i', day: 1, order: i),
+        ]);
+      });
+      for (final w in await freshRepo.getAllWords()) {
+        await reviewsRepo.recordInitialLearning(
+            'w:${w.id}', InitialConfidence.okay);
+      }
+      return freshRepo;
+    }
+
+    test('same date + same DB state → identical word list, proven not '
+        'assumed', () async {
+      final repo = await repoWithLearnedWords(10);
+      final date = DateTime(2026, 8, 21);
+
+      final first = await repo.getDailyChallengeWords(date: date, count: 4);
+      final second = await repo.getDailyChallengeWords(date: date, count: 4);
+
+      expect(first.map((w) => w.id).toList(), second.map((w) => w.id).toList(),
+          reason: 'identical order, not just identical membership');
+    });
+
+    test('different dates → selections differ across several samples',
+        () async {
+      final repo = await repoWithLearnedWords(10);
+
+      final results = <String>{};
+      for (var day = 1; day <= 8; day++) {
+        final words = await repo.getDailyChallengeWords(
+            date: DateTime(2026, 8, day), count: 4);
+        results.add(words.map((w) => w.id).join(','));
+      }
+
+      expect(results.length, greaterThan(1),
+          reason: 'across 8 different calendar dates, at least some '
+              'selections should differ — identical results every day '
+              'would indicate a broken (e.g. constant) seed');
+    });
+
+    test('fewer than count learned words → returns available count, no '
+        'crash', () async {
+      final repo = await repoWithLearnedWords(2);
+
+      final words =
+          await repo.getDailyChallengeWords(date: DateTime(2026, 8, 21));
+
+      expect(words, hasLength(2));
+    });
+
+    test('zero learned words → empty list, not a crash', () async {
+      final repo = await repoWithLearnedWords(0);
+
+      expect(
+          await repo.getDailyChallengeWords(date: DateTime(2026, 8, 21)),
+          isEmpty);
+    });
+  });
+
   group('isRefrainsUnlocked / isSurahsUnlocked', () {
     /// Seeds [dayCount] days with 1 word each into a fresh DB, marks days
     /// 1..(targetDay - 1) fully attempted so getCurrentDayNumber() lands

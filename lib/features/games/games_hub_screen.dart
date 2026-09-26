@@ -28,17 +28,20 @@ class _GameDef {
   final String route;
 }
 
-/// খেলা tab's real content (TRACKER Sprint 6.1). Only Word Scramble is
-/// actually playable this chunk — Memory Match and Daily Challenge still
-/// route to the shared coming-soon placeholder (separate upcoming chunks).
+/// খেলা tab's real content. All 3 cards are playable now: Word Scramble
+/// (Sprint 6.1), Memory Match (Sprint 6.2), Daily Challenge (Sprint 6.3) —
+/// this closes Sprint 6 entirely.
 ///
-/// The scramble card is always shown unlocked rather than gated behind a
-/// "has the user learned enough words yet" pre-check: that check would
-/// just be [SurahsRepository.getRandomScrambleAyah] run a second time for
-/// no reason, since [ScrambleScreen] already has to run it once to build
-/// its own empty-state — duplicating it here to lock/unlock a card adds a
-/// second source of truth for the exact same question instead of reusing
-/// the one the screen already needs.
+/// Every card is always shown unlocked rather than gated behind a "has the
+/// user learned enough words yet" pre-check: that check would just be
+/// [SurahsRepository.getRandomScrambleAyah]/
+/// [WordsRepository.getRandomLearnedWords]/
+/// [WordsRepository.getDailyChallengeWords] run a second time for no
+/// reason, since each game screen already has to run its own query once
+/// to build its own empty-state — duplicating it here to lock/unlock a
+/// card would add a second source of truth for the exact same question
+/// instead of reusing the one the screen already needs. Same philosophy
+/// for all 3 cards, deliberately not a different gating strategy per card.
 class GamesHubScreen extends StatelessWidget {
   const GamesHubScreen({super.key});
 

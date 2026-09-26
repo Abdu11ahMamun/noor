@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -124,6 +126,79 @@ class WordsRepository {
       if (int.tryParse(row.wordRef.substring(2)) != null) count++;
     }
     return count;
+  }
+
+  /// Up to [count] random learned words (bucket >= 2, `w:` refs only) — the
+  /// Memory Match game's pair source (TRACKER Sprint 6.2). Same bucket>=2 +
+  /// `w:` prefix parsing already established in [getLearnedWordCount], not
+  /// reinvented. If fewer than [count] learned words exist, returns
+  /// however many ARE available — never padded with unlearned words, never
+  /// throws; the caller (the game screen) handles a smaller/empty game.
+  Future<List<Word>> getRandomLearnedWords({int count = 6}) async {
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    final ids = <int>[];
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      final id = int.tryParse(row.wordRef.substring(2));
+      if (id != null) ids.add(id);
+    }
+
+    final words = <Word>[];
+    for (final id in ids) {
+      final word = await getWordById(id);
+      if (word != null) words.add(word);
+    }
+
+    words.shuffle(Random());
+    return words.take(count).toList();
+  }
+
+  /// Up to [count] learned words (bucket >= 2, `w:` refs only) chosen
+  /// DETERMINISTICALLY from [date] — the Daily Challenge game's question
+  /// source (TRACKER Sprint 6.3). Same calendar day + same learned-word
+  /// pool always produces the SAME selection (a `Random` seeded from the
+  /// date's own integer encoding, NOT `DateTime.now()`, which would change
+  /// on every call) — this is what makes the puzzle "of the day" rather
+  /// than a fresh random draw each time it's opened, and what lets it work
+  /// fully offline with no server-side puzzle fetch. Same bucket>=2 + `w:`
+  /// prefix parsing as [getLearnedWordCount]/[getRandomLearnedWords], not
+  /// reinvented. Fewer than [count] learned words → however many ARE
+  /// available, never padded, never throws.
+  Future<List<Word>> getDailyChallengeWords({
+    DateTime? date,
+    int count = 4,
+  }) async {
+    final d = date ?? DateTime.now();
+    final seed = d.year * 10000 + d.month * 100 + d.day;
+    final random = Random(seed);
+
+    final rows = await (_db.select(
+      _db.reviews,
+    )..where((r) => r.bucket.isBiggerOrEqualValue(2))).get();
+
+    final ids = <int>[];
+    for (final row in rows) {
+      if (!row.wordRef.startsWith('w:')) continue;
+      final id = int.tryParse(row.wordRef.substring(2));
+      if (id != null) ids.add(id);
+    }
+    // Sorted so the pre-shuffle order is deterministic on its own — a
+    // plain unordered table scan isn't guaranteed stable across calls,
+    // and determinism here must come from the seed, not incidental row
+    // order.
+    ids.sort();
+
+    final words = <Word>[];
+    for (final id in ids) {
+      final word = await getWordById(id);
+      if (word != null) words.add(word);
+    }
+
+    words.shuffle(random);
+    return words.take(count).toList();
   }
 
   /// Refrains unlock once the user has reached day 8 (master spec §5.1:

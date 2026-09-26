@@ -8,17 +8,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/badges/badge_definitions.dart';
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
-import '../../core/repositories/badges_repository.dart';
-import '../../core/repositories/names_repository.dart';
-import '../../core/repositories/refrains_repository.dart';
-import '../../core/repositories/sessions_repository.dart';
-import '../../core/repositories/surahs_repository.dart';
-import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/utils/bn_digits.dart';
+import '../session/session_complete_screen.dart';
 import 'quiz_provider.dart';
 
 /// Route-argument bundle for [AppRoutes.quiz] (see app_router.dart).
@@ -29,14 +23,20 @@ import 'quiz_provider.dart';
 /// second, always-equal count would just be redundant state to keep in
 /// sync. `flashcardElapsedSeconds` genuinely can't be derived here, so it
 /// is threaded through explicitly for the eventual logSession() call.
+/// `coverageBeforeSession` is likewise threaded through unchanged (a
+/// pre-session snapshot captured by FlashcardScreen — see its own doc
+/// comment) — Session Complete's animated counter needs it, and nothing
+/// between here and there can recompute it after the fact.
 class QuizScreenArgs {
   const QuizScreenArgs({
     required this.quizWords,
     required this.flashcardElapsedSeconds,
+    required this.coverageBeforeSession,
   });
 
   final List<Word> quizWords;
   final int flashcardElapsedSeconds;
+  final double coverageBeforeSession;
 }
 
 class QuizScreen extends ConsumerWidget {
@@ -44,6 +44,7 @@ class QuizScreen extends ConsumerWidget {
     super.key,
     required this.quizWords,
     required this.flashcardElapsedSeconds,
+    required this.coverageBeforeSession,
   });
 
   final List<Word> quizWords;
@@ -53,24 +54,43 @@ class QuizScreen extends ConsumerWidget {
   /// `secondsSpent` rather than also measuring quiz time separately.
   final int flashcardElapsedSeconds;
 
+  /// Pre-session coverage% snapshot, forwarded straight through to
+  /// Session Complete — see [QuizScreenArgs]'s doc comment.
+  final double coverageBeforeSession;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(quizSessionProvider(quizWords));
     final notifier = ref.read(quizSessionProvider(quizWords).notifier);
 
+    // Session Complete is its own screen now (TRACKER Part B, item 05) —
+    // navigate to it the moment the quiz transitions into its finished
+    // state (the last question's "next" tap), rather than rendering
+    // anything inline here. ref.listen (not a build-time check) is the
+    // correct place for a one-shot side effect like a navigation push in
+    // a ConsumerWidget — `previous?.finished` guards against firing again
+    // on unrelated rebuilds once already finished.
+    ref.listen<QuizState>(quizSessionProvider(quizWords), (previous, next) {
+      if (next.finished && !(previous?.finished ?? false)) {
+        Navigator.of(context).pushReplacementNamed(
+          AppRoutes.sessionComplete,
+          arguments: SessionCompleteArgs(
+            newLearned: quizWords.length,
+            correctCount: next.correctCount,
+            totalQuestions: next.questions.length,
+            flashcardElapsedSeconds: flashcardElapsedSeconds,
+            coverageBeforeSession: coverageBeforeSession,
+          ),
+        );
+      }
+    });
+
     return Scaffold(
       appBar: AppBar(title: const Text('Quiz (dev)')),
       body: Builder(
         builder: (context) {
-          if (state.loading) {
+          if (state.loading || state.finished) {
             return const Center(child: CircularProgressIndicator());
-          }
-          if (state.finished) {
-            return _Finished(
-              state: state,
-              newLearned: quizWords.length,
-              flashcardElapsedSeconds: flashcardElapsedSeconds,
-            );
           }
           return _Question(state: state, notifier: notifier);
         },
@@ -161,112 +181,6 @@ class _Question extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Finished extends ConsumerStatefulWidget {
-  const _Finished({
-    required this.state,
-    required this.newLearned,
-    required this.flashcardElapsedSeconds,
-  });
-
-  final QuizState state;
-  final int newLearned;
-  final int flashcardElapsedSeconds;
-
-  @override
-  ConsumerState<_Finished> createState() => _FinishedState();
-}
-
-class _FinishedState extends ConsumerState<_Finished> {
-  // Same single-fire idiom as flashcard_screen.dart's _completed guard: a
-  // boolean checked-then-set before the irreversible action, so a rapid
-  // double-tap can't log two session rows. Also disables the button once
-  // set, which flashcard's own version doesn't need (its trigger isn't a
-  // button tap that could be double-tapped the same way).
-  bool _finishing = false;
-
-  Future<void> _finishSession() async {
-    if (_finishing) return;
-    setState(() => _finishing = true);
-
-    // reviewsDone/quizCorrect/quizTotal come straight from the provider's
-    // own tracked state — not recomputed here. secondsSpent folds in only
-    // the flashcard portion (see TRACKER Sprint 1.3 note on why quiz's own
-    // elapsed time isn't separately measured yet).
-    await ref.read(sessionsRepositoryProvider).logSession(
-          date: DateTime.now(),
-          newLearned: widget.newLearned,
-          reviewsDone: widget.state.totalAnswered,
-          quizCorrect: widget.state.correctCount,
-          quizTotal: widget.state.questions.length,
-          secondsSpent: widget.flashcardElapsedSeconds,
-        );
-    if (!mounted) return;
-
-    // Badge-award checks hook in right after the same logSession() call
-    // that already exists (TRACKER Sprint 1.3) — not a new trigger point.
-    final newlyEarned =
-        await ref.read(badgesRepositoryProvider).checkAndAwardEligibleBadges(
-              wordsRepo: ref.read(wordsRepositoryProvider),
-              sessionsRepo: ref.read(sessionsRepositoryProvider),
-              surahsRepo: ref.read(surahsRepositoryProvider),
-              namesRepo: ref.read(namesRepositoryProvider),
-              refrainsRepo: ref.read(refrainsRepositoryProvider),
-            );
-
-    // One ceremony dialog per newly-earned badge, sequential (awaited one
-    // at a time) rather than stacked — minimal for this chunk, no ember
-    // particles yet (that's later design polish).
-    for (final badgeId in newlyEarned) {
-      if (!mounted) return;
-      final badge = _findBadge(badgeId);
-      if (badge == null) continue;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(badge.titleBn),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text(S.alhamdulillah),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (!mounted) return;
-    Navigator.of(context).pushReplacementNamed(AppRoutes.home);
-  }
-
-  BadgeDefinition? _findBadge(String id) {
-    for (final badge in allBadges) {
-      if (badge.id == id) return badge;
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Positive framing only — never "X wrong" (master spec §4.5).
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(S.quizDone),
-          const SizedBox(height: 8),
-          Text('${toBn(widget.state.correctCount)}${S.wordsStrengthened}'),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            key: const ValueKey('quiz_finish'),
-            onPressed: _finishing ? null : _finishSession,
-            child: Text(S.goHome),
-          ),
-        ],
-      ),
     );
   }
 }

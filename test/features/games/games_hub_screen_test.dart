@@ -7,7 +7,9 @@ import 'package:noor/core/database/database_provider.dart';
 import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/router/app_router.dart';
 import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/features/games/daily_challenge_screen.dart';
 import 'package:noor/features/games/games_hub_screen.dart';
+import 'package:noor/features/games/memory_match_screen.dart';
 import 'package:noor/features/games/scramble_screen.dart';
 
 void main() {
@@ -49,6 +51,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ScrambleScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping জোড়া মেলাই navigates to MemoryMatchScreen',
+      (tester) async {
+    await pumpHub(tester);
+
+    await tester.tap(find.text(S.memoryMatch));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemoryMatchScreen), findsOneWidget);
+  });
+
+  testWidgets('tapping আজকের ধাঁধা navigates to DailyChallengeScreen',
+      (tester) async {
+    await pumpHub(tester);
+
+    await tester.tap(find.text(S.dailyChallenge));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DailyChallengeScreen), findsOneWidget);
   });
 
   testWidgets('renders without error in dark theme', (tester) async {

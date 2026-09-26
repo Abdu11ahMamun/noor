@@ -14,6 +14,7 @@ import 'core/database/seeds/seed_words_phase2.dart';
 import 'core/l10n/strings_bn.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/settings/settings_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,19 +49,67 @@ Future<void> main() async {
   );
 }
 
+ThemeMode _themeModeFromSetting(String value) {
+  switch (value) {
+    case 'light':
+      return ThemeMode.light;
+    case 'dark':
+      return ThemeMode.dark;
+    default:
+      return ThemeMode.system;
+  }
+}
+
 class NoorApp extends ConsumerWidget {
   const NoorApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // watch, not read — the Settings screen has no separate save button
+    // (TRACKER Sprint 7.2), so theme/font-scale changes must reach the
+    // running MaterialApp live, the moment the user taps a control.
+    final settings = ref.watch(settingsProvider);
+
     return MaterialApp(
       title: S.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: _themeModeFromSetting(settings.themeMode),
       initialRoute: AppRoutes.splash,
       onGenerateRoute: AppRouter.onGenerateRoute,
+      builder: (context, child) => AppTextScaleWrapper(
+        fontScale: settings.fontScale,
+        child: child!,
+      ),
+    );
+  }
+}
+
+/// Applies [fontScale] on top of whatever ambient text scale already
+/// exists (e.g. an OS accessibility setting) — MediaQuery's textScaler is
+/// the Flutter-native mechanism for this, rather than threading a scale
+/// factor through every individual TextStyle in the app. Kept as its own
+/// public, testable widget (used by MaterialApp.builder above) rather
+/// than inlined, so its actual effect on rendered text size can be
+/// measured directly in a test without booting the whole app/splash flow.
+class AppTextScaleWrapper extends StatelessWidget {
+  const AppTextScaleWrapper({
+    super.key,
+    required this.fontScale,
+    required this.child,
+  });
+
+  final double fontScale;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    final effectiveScale = mediaQuery.textScaler.scale(1.0) * fontScale;
+    return MediaQuery(
+      data: mediaQuery.copyWith(textScaler: TextScaler.linear(effectiveScale)),
+      child: child,
     );
   }
 }

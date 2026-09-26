@@ -12,6 +12,9 @@ import 'package:noor/core/router/app_router.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/flashcard/flashcard_screen.dart';
 import 'package:noor/features/home/home_screen.dart';
+import 'package:noor/features/settings/settings_screen.dart';
+import 'package:noor/features/tasbih/pocket_tasbih_screen.dart';
+import 'package:noor/core/utils/bn_digits.dart';
 
 void main() {
   late AppDatabase db;
@@ -112,6 +115,66 @@ void main() {
     expect(find.textContaining('আসসালামু আলাইকুম'), findsOneWidget);
     expect(find.byIcon(Icons.settings_outlined), findsOneWidget);
     expect(find.byIcon(Icons.local_fire_department), findsOneWidget);
+  });
+
+  testWidgets(
+      'a dead-center tap on the settings gear pushes AppRoutes.settings '
+      'specifically (TRACKER Sprint 7.2 — was previously a bare, unwired '
+      'Icon)', (tester) async {
+    final observer = _RouteCapture();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          navigatorObservers: [observer],
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    expect(observer.pushedRouteNames, contains(AppRoutes.settings));
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'an off-center tap near (not exactly on) the gear icon still '
+      'navigates — this is the real-device failure mode a dead-center '
+      "tester.tap() can't catch (real fingers rarely land on an exact "
+      '24×24 target)', (tester) async {
+    final observer = _RouteCapture();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          navigatorObservers: [observer],
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 18px from the icon's own center: outside the RAW 24×24 icon glyph
+    // (half-width 12) but inside the padded ~48×48 tap target (half-width
+    // 24) the fix adds. Against the pre-fix code (bare Icon, no Padding,
+    // no HitTestBehavior.opaque) this point hits nothing interactive at
+    // all and the tap is silently swallowed — which is exactly the bug
+    // the real-device report described. A plain tester.tap() (which taps
+    // dead-center) would have passed against the old code too, which is
+    // why the original Sprint 7.2 test never caught this.
+    final iconCenter = tester.getCenter(find.byIcon(Icons.settings_outlined));
+    await tester.tapAt(iconCenter + const Offset(18, 0));
+    await tester.pumpAndSettle();
+
+    expect(observer.pushedRouteNames, contains(AppRoutes.settings));
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   testWidgets('renders without error in dark theme', (tester) async {
@@ -401,4 +464,86 @@ void main() {
       expect(find.text(S.didYouKnow), findsNothing);
     });
   });
+
+  group('Home Pocket Tasbih card', () {
+    testWidgets('renders with the label and starts at 0', (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(S.pocketTasbih), findsOneWidget);
+      expect(find.text(toBn(0)), findsOneWidget);
+    });
+
+    testWidgets('tapping the ring increments the displayed count',
+        (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('home_tasbih_tap_area')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('home_tasbih_tap_area')));
+      await tester.pump();
+
+      expect(find.text(toBn(2)), findsOneWidget);
+    });
+
+    testWidgets(
+        'tapping the open-full-screen affordance pushes PocketTasbihScreen '
+        'without incrementing the count', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            onGenerateRoute: AppRouter.onGenerateRoute,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('home_tasbih_open_full')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PocketTasbihScreen), findsOneWidget);
+    });
+
+    testWidgets(
+        'the app backgrounding (paused lifecycle) persists accumulated '
+        'taps — Home never disposes on its own, so this is the only save '
+        'signal this card gets', (tester) async {
+      await pumpHome(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('home_tasbih_tap_area')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('home_tasbih_tap_area')));
+      await tester.pump();
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await tester.pump();
+
+      final rows = await db.select(db.tasbihSessions).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.count, 2);
+
+      // The visible count resets to 0 after the save (matches
+      // HomeTasbihNotifier's reset-after-save contract).
+      expect(find.text(toBn(0)), findsOneWidget);
+    });
+  });
+}
+
+/// Records the `settings.name` of every route pushed through the
+/// Navigator it's attached to — lets a test assert on the SPECIFIC route
+/// pushed rather than just "some screen appeared," which is what the
+/// task explicitly asked for when verifying the settings-gear fix.
+class _RouteCapture extends NavigatorObserver {
+  final List<String?> pushedRouteNames = [];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pushedRouteNames.add(route.settings.name);
+    super.didPush(route, previousRoute);
+  }
 }

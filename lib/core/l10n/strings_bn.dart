@@ -81,6 +81,10 @@ class S {
   static const times = 'বার…';
   static const shareCta = 'শেয়ার করি';
   static const goHome = 'হোমে ফিরি';
+  // Shown instead of the tomorrow-teaser card when getCurrentDayNumber's
+  // day is already fully complete — i.e. every seeded day is done, so
+  // there is no "tomorrow's word" left to tease.
+  static const allWordsLearnedTeaser = 'আপনি সবগুলো শব্দ শেষ করেছেন! ✦';
 
   // ─── Learn Hub ────────────────────────────────────
   static const learn = 'শেখা';
@@ -111,6 +115,21 @@ class S {
   static const scrambleClear = 'পরিষ্কার করি';
   static const scrambleCheck = 'মিলিয়ে দেখি';
   static const scrambleNewGame = 'নতুন খেলা';
+  // Generic "not enough learned words yet" empty-state message — shared
+  // across every game screen that needs one (Memory Match first, Daily
+  // Challenge is the 2nd use), rather than a near-duplicate string per
+  // game with slightly different wording.
+  static const notEnoughWordsHint =
+      'আরও শব্দ শিখুন, তারপর এই খেলাটি খেলতে পারবেন 🌱';
+  static const memoryMatchComplete = 'সব জোড়া মিলে গেছে! ✦';
+  static const memoryMatchNewGame = 'নতুন খেলা';
+  static const pairsMatchedSuffix = ' জোড়া মিলেছে';
+  static const attemptsSuffix = 'টি চেষ্টা';
+  static const dailyChallengeCompletedToday = 'আজকের ধাঁধা সম্পন্ন! ধাঁধা ধারা: ';
+  static const dailyChallengeStreakSuffix = ' দিন';
+  static const dailyChallengeNewStreakPrefix = 'ধাঁধা ধারা: ';
+  static const dailyChallengeNewStreakSuffix = ' দিন 🔥';
+  static const dailyChallengeFinish = 'ধাঁধা শেষ করি';
 
   // ─── Journey ──────────────────────────────────────
   static const myJourney = 'আমার যাত্রা';
@@ -128,6 +147,17 @@ class S {
   static const nextBead = 'পরের বেড →';
   static const verificationPending = 'সংখ্যা যাচাই চলছে';
 
+  // ─── Pocket Tasbih ────────────────────────────────
+  static const pocketTasbih = 'পকেট তসবীহ';
+  static const timesUnit = 'বার';
+  static const tasbihTodayLabel = 'আজ';
+  static const tasbihAllTimeLabel = 'সর্বমোট';
+  static const tasbihReset = 'রিসেট করি';
+  static const confirmAreYouSure = 'আপনি কি নিশ্চিত?';
+  static const cancel = 'বাতিল';
+  static const tasbihTapHint = 'গুনতে ট্যাপ করুন';
+  static const tasbihCompletedCycles = 'সম্পন্ন চক্র';
+
   // ─── Nav tabs ─────────────────────────────────────
   static const navHome = 'হোম';
   static const navLearn = 'শেখা';
@@ -139,6 +169,44 @@ class S {
   static const about = 'সম্পর্কে ও উৎস';
   static const reportError = 'ভুল রিপোর্ট করুন';
   static const alhamdulillah = 'আলহামদুলিল্লাহ ✦';
+
+  // Settings screen sections
+  static const sectionLearningTime = 'শেখার সময়';
+  static const sectionDisplay = 'দেখার ধরন';
+  static const sectionAudio = 'অডিও';
+  static const sectionLanguage = 'ভাষা';
+
+  static const themeLabel = 'থিম';
+  static const themeLight = 'আলো';
+  static const themeDark = 'অন্ধকার';
+  static const themeSystem = 'সিস্টেম অনুযায়ী';
+
+  static const fontSizeLabel = 'ফন্টের আকার';
+  static const fontSizePreviewSample = 'এটি একটি নমুনা লেখা';
+
+  static const audioAutoplayLabel = 'অটোপ্লে';
+  static const audioComingSoonCaption =
+      'অডিও ফাইল এখনো যুক্ত হয়নি — শীঘ্রই আসছে';
+
+  static const languageBangla = 'বাংলা';
+  static const languageEnglish = 'English';
+  static const languageEnglishComingSoon =
+      'শীঘ্রই সম্পূর্ণ ইংরেজি সাপোর্ট আসছে';
+
+  // About & Credits screen
+  static const missionStatement =
+      'একটি সাদাকা প্রকল্প — বিনামূল্যে, চিরকালের জন্য';
+  static const sourcesHeading = 'উৎস ও কৃতজ্ঞতা';
+  static const sourceQuranicCorpus = 'শব্দ বিশ্লেষণ: Quranic Arabic Corpus';
+  // Deliberately worded to NOT claim formal permission has been granted —
+  // that process is still pending as of this chunk.
+  static const sourceWordlistBasis =
+      "শব্দ তালিকার ভিত্তি: Understand Al-Qur'an Academy (অনুমতির প্রক্রিয়া চলমান)";
+  static const contentReviewNote =
+      'সব কনটেন্ট "যাচাইকৃত" চিহ্নিত হওয়ার আগে পর্যালোচনা করা হয়।';
+  static const versionLabel = 'সংস্করণ';
+  static const versionNumber = '১.০.০';
+  static const reportErrorSubject = 'নূর অ্যাপ — ভুল রিপোর্ট';
 
   // ─── SRS ──────────────────────────────────────────
   static const again = 'আবার';

@@ -62,6 +62,24 @@ class _TasbihRingScreenState extends ConsumerState<TasbihRingScreen> {
     ref.read(viewedBeadPositionProvider.notifier).state = next;
   }
 
+  /// Swipe left → next bead, swipe right → previous — the same standard
+  /// carousel/page-view convention used everywhere else on the platform
+  /// (swipe left reveals what's next). This screen's own chrome is LTR-
+  /// oriented despite the Arabic name content being RTL: the progress
+  /// counter counts up left-to-right, and the existing prev/next buttons
+  /// already sit "← আগের" on the left / "পরের বেড →" on the right — so
+  /// swipe-left-for-next matches both platform convention AND this
+  /// screen's own existing visual direction, not just a coin flip.
+  /// Reuses [_move]'s existing clamp — swiping past 1 or 99 is a no-op.
+  void _handleSwipe(DragEndDetails details) {
+    final velocity = details.primaryVelocity ?? 0;
+    if (velocity < 0) {
+      _move(1);
+    } else if (velocity > 0) {
+      _move(-1);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
@@ -85,47 +103,68 @@ class _TasbihRingScreenState extends ConsumerState<TasbihRingScreen> {
         elevation: 0,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-          child: Column(
-            children: [
-              Text(
-                '${toBn(viewedPosition)}/৯৯ · অগ্রগতি ${toBn(progressPercent)}%',
-                style: AppTextStyles.bnCaption.colored(palette.caption),
-              ),
-              const SizedBox(height: 20),
-              _BeadRing(
-                palette: palette,
-                beads: beads,
-                viewedPosition: viewedPosition,
-                onTapBead: (position) =>
-                    ref.read(viewedBeadPositionProvider.notifier).state =
-                        position,
-              ),
-              const SizedBox(height: 24),
-              if (nameAsync.asData?.value != null)
-                _NameCard(palette: palette, name: nameAsync.asData!.value!),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  TextButton(
-                    onPressed: viewedPosition > 1 ? () => _move(-1) : null,
-                    child: const Text(S.previous),
-                  ),
-                  TextButton(
-                    onPressed: viewedPosition < 99 ? () => _move(1) : null,
-                    child: const Text(S.nextBead),
-                  ),
-                ],
-              ),
-            ],
+        // Wraps the whole scrollable content (ring + name card + buttons),
+        // not just the name card — a thumb swiping anywhere on this screen
+        // should move between beads, matching where a user's hand
+        // naturally rests. A horizontal drag recognizer coexists fine
+        // alongside the ScrollView's own vertical one since they claim
+        // orthogonal axes; this is purely additive — tapping a bead and
+        // the prev/next buttons keep working completely unchanged.
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: _handleSwipe,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              children: [
+                Text(
+                  '${toBn(viewedPosition)}/৯৯ · অগ্রগতি ${toBn(progressPercent)}%',
+                  style: AppTextStyles.bnCaption.colored(palette.caption),
+                ),
+                const SizedBox(height: 20),
+                _BeadRing(
+                  palette: palette,
+                  beads: beads,
+                  viewedPosition: viewedPosition,
+                  onTapBead: (position) =>
+                      ref.read(viewedBeadPositionProvider.notifier).state =
+                          position,
+                ),
+                const SizedBox(height: 24),
+                if (nameAsync.asData?.value != null)
+                  _NameCard(palette: palette, name: nameAsync.asData!.value!),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: viewedPosition > 1 ? () => _move(-1) : null,
+                      child: const Text(S.previous),
+                    ),
+                    TextButton(
+                      onPressed: viewedPosition < 99 ? () => _move(1) : null,
+                      child: const Text(S.nextBead),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+/// The angle (radians) the whole ring must be rotated by so that
+/// [position]'s own bead — naturally placed at
+/// `(position - 1) / 99 * 2π - π/2` — lands exactly at the top (−π/2).
+/// Exposed for testing: the widget itself only ever reads this via
+/// [_BeadRing]'s rotation TweenAnimationBuilder, but the formula is worth
+/// locking down with a plain unit test independent of widget rendering.
+@visibleForTesting
+double ringRotationForPosition(int position) =>
+    -(position - 1) / 99 * 2 * pi;
 
 class _BeadRing extends StatelessWidget {
   const _BeadRing({
@@ -146,6 +185,7 @@ class _BeadRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const center = _boxSize / 2;
+    final rotation = ringRotationForPosition(viewedPosition);
 
     return SizedBox(
       width: _boxSize,
@@ -153,11 +193,37 @@ class _BeadRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
+          // Rotates the whole ring of beads so the currently-viewed one
+          // is always pinned at the top — swiping/tapping/prev-next all
+          // now visually "spin" the ring to its new position instead of
+          // instantly snapping, like turning a real tasbih. begin==end is
+          // intentional: TweenAnimationBuilder animates from whatever
+          // value it last settled at toward the new `end` on its own —
+          // the `begin` here is only ever used for the very first frame.
+          TweenAnimationBuilder<double>(
+            key: const ValueKey('bead_ring_rotation'),
+            tween: Tween(begin: rotation, end: rotation),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) {
+              return Transform.rotate(angle: value, child: child);
+            },
+            child: SizedBox(
+              width: _boxSize,
+              height: _boxSize,
+              child: Stack(
+                children: [
+                  for (final bead in beads) _positionedBead(center, bead),
+                ],
+              ),
+            ),
+          ),
+          // Stays fixed and upright — only the ring of beads behind it
+          // rotates.
           Text(
             toBn(viewedPosition),
             style: AppTextStyles.numeralDisplay.colored(palette.headingText),
           ),
-          for (final bead in beads) _positionedBead(center, bead),
         ],
       ),
     );

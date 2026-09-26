@@ -6,23 +6,11 @@ import '../../core/repositories/settings_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../shared/widgets/anchor_card.dart';
 
 final _selectedAnchorProvider = StateProvider.autoDispose<String?>(
   (ref) => null,
 );
-
-class _AnchorOption {
-  const _AnchorOption(this.value, this.label);
-
-  final String value;
-  final String label;
-}
-
-final _anchorOptions = [
-  _AnchorOption('fajr', S.afterFajr),
-  _AnchorOption('isha', S.afterIsha),
-  _AnchorOption('custom', S.ownChoice),
-];
 
 class OnboardingScreen extends ConsumerWidget {
   const OnboardingScreen({super.key});
@@ -52,8 +40,8 @@ class OnboardingScreen extends ConsumerWidget {
                 style: AppTextStyles.bnBody.colored(AppColors.inkSoft),
               ),
               const SizedBox(height: 40),
-              for (final option in _anchorOptions) ...[
-                _AnchorCard(
+              for (final option in anchorOptions) ...[
+                AnchorCard(
                   option: option,
                   isSelected: selectedAnchor == option.value,
                   onTap: () => ref.read(_selectedAnchorProvider.notifier).state =
@@ -87,45 +75,5 @@ class OnboardingScreen extends ConsumerWidget {
     if (!context.mounted) return;
 
     Navigator.of(context).pushReplacementNamed(AppRoutes.flashcard);
-  }
-}
-
-class _AnchorCard extends StatelessWidget {
-  const _AnchorCard({
-    required this.option,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  final _AnchorOption option;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.teal.withValues(alpha: 0.08)
-              : AppColors.parchmentBright,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.teal : AppColors.parchmentDeep,
-            width: isSelected ? 2 : 1,
-          ),
-        ),
-        child: Text(
-          option.label,
-          style: isSelected
-              ? AppTextStyles.bnBody.colored(AppColors.teal).weighted(FontWeight.w600)
-              : AppTextStyles.bnBody,
-        ),
-      ),
-    );
   }
 }

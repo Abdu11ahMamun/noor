@@ -136,26 +136,36 @@ void main() {
     // Q1: Arabic 'اللَّه' shown → pick its Bengali meaning. Answer RIGHT.
     await answerQuestion(tester, confident: true, optionText: _allahBangla);
     // Q2: Bengali 'প্রতিপালক' shown → pick the Arabic word. Answer WRONG
-    // on purpose (tap Allah's Arabic, the distractor, not Rabb's).
+    // on purpose (tap Allah's Arabic, the distractor, not Rabb's). This
+    // is the LAST question — answerQuestion's own "next" tap fires the
+    // finished-state transition, which navigates straight to Session
+    // Complete (no separate "tap to finish" screen exists anymore); that
+    // screen's initState immediately calls logSession — its own trailing
+    // pumpAndSettle() below already waits out the full reveal sequence.
     await answerQuestion(tester, confident: true, optionText: _allahArabic);
 
-    // ── Quiz finished screen ─────────────────────────────────────────
-    expect(find.text(S.quizDone), findsOneWidget);
-    expect(await db.select(db.sessions).get(), isEmpty,
-        reason: 'logSession must not fire until the finish button is '
-            'tapped, not merely on reaching the finished state');
-
-    await tester.tap(find.byKey(const ValueKey('quiz_finish')));
-    await tester.pumpAndSettle();
+    // ── Landed on Session Complete, session already logged ───────────
+    expect(find.text(S.todayAchievement), findsOneWidget);
 
     // Learning 2 brand-new words crosses the "first_sprout" badge
-    // threshold (TRACKER Sprint 5.2) — the ceremony dialog fires before
-    // navigating home, so dismiss it here like a real user would.
+    // threshold (TRACKER Sprint 5.2) — the ceremony fires automatically
+    // once the reveal sequence settles, so dismiss it here like a real
+    // user would before continuing home.
     if (find.byType(AlertDialog).evaluate().isNotEmpty) {
       expect(find.text('প্রথম চারা'), findsOneWidget);
-      await tester.tap(find.text(S.alhamdulillah));
+      // Session Complete's own gratitude line reuses the same
+      // S.alhamdulillah string in its static copy (unrelated to the
+      // dialog), so the dismiss button must be found scoped to the
+      // dialog specifically, not by text alone.
+      await tester.tap(find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text(S.alhamdulillah),
+      ));
       await tester.pumpAndSettle();
     }
+
+    await tester.tap(find.byKey(const ValueKey('go_home_button')));
+    await tester.pumpAndSettle();
 
     // ── A sessions row now exists with REAL, non-zero numbers ────────
     final sessions = await db.select(db.sessions).get();

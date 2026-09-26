@@ -7,6 +7,7 @@ import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../shared/widgets/game_empty_state.dart';
 import 'scramble_provider.dart';
 
 /// Brightness-derived color roles — mirrors the other pushed screens'
@@ -82,33 +83,16 @@ class _ScrambleScreenState extends ConsumerState<ScrambleScreen>
         child: state.loading
             ? const Center(child: CircularProgressIndicator())
             : state.ayah == null
-                ? _EmptyState(palette: palette)
+                ? GameEmptyState(
+                    message: S.scrambleNotReady,
+                    color: palette.caption,
+                  )
                 : _PuzzleBody(
                     palette: palette,
                     state: state,
                     shakeController: _shakeController,
                     onCheck: _handleCheck,
                   ),
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.palette});
-
-  final _Palette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text(
-          S.scrambleNotReady,
-          textAlign: TextAlign.center,
-          style: AppTextStyles.bnBody.colored(palette.caption),
-        ),
       ),
     );
   }

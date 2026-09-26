@@ -10,6 +10,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/gold_pill.dart';
+import '../home/home_provider.dart' show totalCorpusOccurrences;
 import '../quiz/quiz_screen.dart';
 
 const _placeholderAyah = 'قُلْ هُوَ اللَّهُ أَحَدٌ';
@@ -42,6 +43,30 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
   // Captured on first build for the session's secondsSpent — see
   // _onConfidence, where the session row is logged exactly once.
   final DateTime _sessionStartedAt = DateTime.now();
+
+  // Kicked off in initState — i.e. before this session's own words get
+  // any recordInitialLearning() calls — so this is a genuine "before"
+  // snapshot of coverage%, not a value recomputed after the fact. Stored
+  // as the Future itself (not an eagerly-awaited double) so the query
+  // that PRODUCES it is guaranteed to have started at mount time
+  // regardless of when the completion button later awaits it; whenever
+  // that await resolves, it's still this exact early-started query's
+  // result, never a fresh one.
+  late final Future<double> _coverageBeforeSession;
+
+  Future<double> _captureCoverageBeforeSession() async {
+    final wordsRepo = ref.read(wordsRepositoryProvider);
+    final reviewsRepo = ref.read(reviewsRepositoryProvider);
+    final learnedOccurrences =
+        await reviewsRepo.getLearnedOccurrenceSum(wordsRepo);
+    return (learnedOccurrences / totalCorpusOccurrences) * 100;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _coverageBeforeSession = _captureCoverageBeforeSession();
+  }
 
   void _goToStage(int stage) {
     setState(() {
@@ -427,14 +452,20 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context).pushReplacementNamed(
-                  AppRoutes.quiz,
-                  arguments: QuizScreenArgs(
-                    quizWords: words,
-                    flashcardElapsedSeconds:
-                        DateTime.now().difference(_sessionStartedAt).inSeconds,
-                  ),
-                ),
+                onPressed: () async {
+                  final coverageBefore = await _coverageBeforeSession;
+                  if (!context.mounted) return;
+                  Navigator.of(context).pushReplacementNamed(
+                    AppRoutes.quiz,
+                    arguments: QuizScreenArgs(
+                      quizWords: words,
+                      flashcardElapsedSeconds: DateTime.now()
+                          .difference(_sessionStartedAt)
+                          .inSeconds,
+                      coverageBeforeSession: coverageBefore,
+                    ),
+                  );
+                },
                 child: Text(S.continueToQuiz),
               ),
             ),

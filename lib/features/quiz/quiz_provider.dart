@@ -101,6 +101,69 @@ class QuizState {
   }
 }
 
+/// Question count offered as options per question (1 target + 3 distractors).
+const int quizOptionCount = 4;
+
+/// Builds one [QuizQuestion] per word in [words] — the SAME 2-question-type
+/// alternation and distractor-selection rules used by both the regular
+/// quiz and Daily Challenge (TRACKER Sprint 6.3). Pulled out as a pure,
+/// synchronous function (no repository/async calls of its own) so both
+/// callers share one implementation instead of two copies that could
+/// silently drift apart.
+///
+/// Never repeats the same question type twice in a row for the same word
+/// if it reappears in [words]. [allWords] is the full word pool to draw
+/// distractors from; [seenRefs] marks which are already-reviewed (preferred
+/// as distractors, since wrong options double as passive review exposure).
+List<QuizQuestion> buildQuizQuestions({
+  required List<Word> words,
+  required List<Word> allWords,
+  required Set<String> seenRefs,
+  required Random random,
+}) {
+  final lastTypeByRef = <String, QuizQuestionType>{};
+  final questions = <QuizQuestion>[];
+  for (var i = 0; i < words.length; i++) {
+    final word = words[i];
+    final ref = 'w:${word.id}';
+    var type = i.isEven
+        ? QuizQuestionType.meaningRecognition
+        : QuizQuestionType.wordRecognition;
+    if (lastTypeByRef[ref] == type) {
+      type = type == QuizQuestionType.meaningRecognition
+          ? QuizQuestionType.wordRecognition
+          : QuizQuestionType.meaningRecognition;
+    }
+    lastTypeByRef[ref] = type;
+
+    questions.add(QuizQuestion(
+      word: word,
+      type: type,
+      options: _buildOptions(word, allWords, seenRefs, random),
+    ));
+  }
+  return questions;
+}
+
+/// 3 distractors from OTHER words, preferring already-seen words (wrong
+/// options double as passive review exposure), topped up with unseen ones.
+List<Word> _buildOptions(
+  Word target,
+  List<Word> allWords,
+  Set<String> seenRefs,
+  Random random,
+) {
+  final candidates = allWords.where((w) => w.id != target.id).toList();
+  final seen = candidates.where((w) => seenRefs.contains('w:${w.id}')).toList()
+    ..shuffle(random);
+  final unseen = candidates.where((w) => !seenRefs.contains('w:${w.id}')).toList()
+    ..shuffle(random);
+
+  final distractors = [...seen, ...unseen].take(quizOptionCount - 1).toList();
+  final options = [target, ...distractors]..shuffle(random);
+  return options;
+}
+
 class QuizNotifier extends StateNotifier<QuizState> {
   QuizNotifier({
     required WordsRepository wordsRepository,
@@ -118,57 +181,21 @@ class QuizNotifier extends StateNotifier<QuizState> {
   final ReviewsRepository _reviewsRepository;
   final Random _random;
 
-  static const int optionCount = 4;
+  static const int optionCount = quizOptionCount;
 
   Future<void> _init(List<Word> quizWords) async {
     final allWords = await _wordsRepository.getAllWords();
     final seenRefs = await _reviewsRepository.getAllReviewedRefs();
 
-    // Never repeat the same type twice in a row for the same word if it
-    // reappears in the queue.
-    final lastTypeByRef = <String, QuizQuestionType>{};
-    final questions = <QuizQuestion>[];
-    for (var i = 0; i < quizWords.length; i++) {
-      final word = quizWords[i];
-      final ref = 'w:${word.id}';
-      var type = i.isEven
-          ? QuizQuestionType.meaningRecognition
-          : QuizQuestionType.wordRecognition;
-      if (lastTypeByRef[ref] == type) {
-        type = type == QuizQuestionType.meaningRecognition
-            ? QuizQuestionType.wordRecognition
-            : QuizQuestionType.meaningRecognition;
-      }
-      lastTypeByRef[ref] = type;
-
-      questions.add(QuizQuestion(
-        word: word,
-        type: type,
-        options: _buildOptions(word, allWords, seenRefs),
-      ));
-    }
+    final questions = buildQuizQuestions(
+      words: quizWords,
+      allWords: allWords,
+      seenRefs: seenRefs,
+      random: _random,
+    );
 
     if (!mounted) return;
     state = state.copyWith(questions: questions, loading: false);
-  }
-
-  /// 3 distractors from OTHER words, preferring already-seen words (wrong
-  /// options double as passive review exposure), topped up with unseen ones.
-  List<Word> _buildOptions(
-    Word target,
-    List<Word> allWords,
-    Set<String> seenRefs,
-  ) {
-    final candidates = allWords.where((w) => w.id != target.id).toList();
-    final seen = candidates.where((w) => seenRefs.contains('w:${w.id}')).toList()
-      ..shuffle(_random);
-    final unseen =
-        candidates.where((w) => !seenRefs.contains('w:${w.id}')).toList()
-          ..shuffle(_random);
-
-    final distractors = [...seen, ...unseen].take(optionCount - 1).toList();
-    final options = [target, ...distractors]..shuffle(_random);
-    return options;
   }
 
   void setConfidence(bool confident) {

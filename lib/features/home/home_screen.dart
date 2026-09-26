@@ -11,6 +11,7 @@ import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/garden_dots_strip.dart';
 import 'home_provider.dart';
+import 'home_tasbih_card.dart';
 
 /// Brightness-derived color roles for this screen. AppTextStyles bakes in
 /// light-mode colors by default (see its doc comment), so dark-mode
@@ -111,6 +112,8 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               _TodayLessonCard(palette: palette, lesson: lesson),
               const SizedBox(height: 12),
+              const HomeTasbihCard(),
+              const SizedBox(height: 12),
               _GardenStripCard(palette: palette, preview: garden),
               if (ayahSpark != null) ...[
                 const SizedBox(height: 12),
@@ -141,10 +144,33 @@ class _GreetingRow extends StatelessWidget {
           S.greeting,
           style: AppTextStyles.bnSubheading.colored(palette.greetingText),
         ),
-        Icon(
-          Icons.settings_outlined,
-          size: 24,
-          color: palette.gearIcon,
+        GestureDetector(
+          // Root cause of the real-device "gear icon doesn't work" report
+          // (TRACKER Sprint 7.2 follow-up): the Sprint 7.2 fix wrapped the
+          // bare Icon in a GestureDetector but never set `behavior`, which
+          // defaults to HitTestBehavior.deferToChild — that only accepts a
+          // tap where the CHILD itself hit-tests true, which for a plain
+          // 24×24 Icon is exactly that tiny box, regardless of any Padding
+          // placed around it (Padding doesn't hit-test-self, so it adds no
+          // tappable area on its own). A precise center-tap (mouse click,
+          // or a widget test's default tester.tap) always lands inside
+          // that box and "works," which is exactly why this shipped
+          // looking fixed — but a real finger rarely lands on an exact
+          // 24px target. Same root cause already found and fixed once in
+          // this codebase for the Day Path rows (see TRACKER's note on
+          // that fix). Fixed the same way: HitTestBehavior.opaque so the
+          // GestureDetector's own (now-padded, ~48×48) box is tappable,
+          // not just the icon glyph inside it.
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Icon(
+              Icons.settings_outlined,
+              size: 24,
+              color: palette.gearIcon,
+            ),
+          ),
         ),
       ],
     );

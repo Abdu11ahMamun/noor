@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/database/database_provider.dart';
+import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/repositories/badges_repository.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
 import 'package:noor/core/router/app_router.dart';
+import 'package:noor/core/utils/bn_digits.dart';
 import 'package:noor/features/quiz/quiz_screen.dart';
+import 'package:noor/features/session/session_complete_screen.dart';
 
 WordsCompanion _word(String arabic, String meaning, int order) {
   return WordsCompanion.insert(
@@ -62,9 +65,14 @@ void main() {
       ProviderScope(
         overrides: [databaseProvider.overrideWithValue(db)],
         child: MaterialApp(
+          // Needed even for the base quiz flow now: the last question's
+          // "next" tap navigates to AppRoutes.sessionComplete (TRACKER —
+          // Session Complete is its own screen, no longer rendered inline).
+          onGenerateRoute: AppRouter.onGenerateRoute,
           home: QuizScreen(
             quizWords: quizWords,
             flashcardElapsedSeconds: 300,
+            coverageBeforeSession: 10.0,
           ),
         ),
       ),
@@ -120,9 +128,13 @@ void main() {
     await answer(tester, target: quizWords[3], confident: true, correctly: true);
     await answer(tester, target: quizWords[4], confident: true, correctly: true);
 
-    // Completion screen shows positive framing only.
-    expect(find.text('আজকের অনুশীলন শেষ! ✦'), findsOneWidget);
-    expect(find.textContaining('৪'), findsOneWidget); // ৪টি শব্দ মজবুত হয়েছে
+    // The last question's "next" tap navigated to the real Session
+    // Complete screen (no longer rendered inline) — positive framing
+    // only, keyed off newLearned (quizWords.length), not correctCount.
+    expect(find.byType(SessionCompleteScreen), findsOneWidget);
+    expect(find.text(S.todayAchievement), findsOneWidget);
+    expect(find.text('${toBn(5)}${S.wordsStrengthened}'), findsOneWidget);
+    expect(find.text('${toBn(5)}${S.newSprouts}'), findsOneWidget);
 
     Future<Review> review(Word w) async =>
         (await reviewsRepo.getReview('w:${w.id}'))!;
@@ -197,6 +209,7 @@ void main() {
             home: QuizScreen(
               quizWords: quizWords,
               flashcardElapsedSeconds: 300,
+              coverageBeforeSession: 10.0,
             ),
           ),
         ),
@@ -215,10 +228,12 @@ void main() {
         'shows the ceremony dialog with the correct badge title',
         (tester) async {
       await pumpQuizWithRouter(tester);
+      // The last question's "next" tap (inside answer()) navigates to
+      // Session Complete; that screen's own trailing pumpAndSettle()
+      // (inside answer() too) waits out the WHOLE reveal sequence,
+      // including the badge ceremony's automatic post-settle trigger —
+      // no separate "finish" button exists to tap anymore.
       await answerAllCorrectly(tester);
-
-      await tester.tap(find.byKey(const ValueKey('quiz_finish')));
-      await tester.pumpAndSettle();
 
       // 5 words already bucket >= 2 from setUp → first_sprout is newly
       // eligible the moment this session's checkAndAwardEligibleBadges
@@ -234,9 +249,6 @@ void main() {
 
       await pumpQuizWithRouter(tester);
       await answerAllCorrectly(tester);
-
-      await tester.tap(find.byKey(const ValueKey('quiz_finish')));
-      await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
     });

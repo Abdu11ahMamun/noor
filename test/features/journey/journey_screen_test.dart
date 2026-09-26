@@ -11,6 +11,7 @@ import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/journey/garden_screen.dart';
 import 'package:noor/features/journey/journey_screen.dart';
 import 'package:noor/features/journey/share_card_screen.dart';
+import 'package:noor/features/tasbih/pocket_tasbih_screen.dart';
 
 void main() {
   late AppDatabase db;
@@ -90,6 +91,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ShareCardScreen), findsOneWidget);
+  });
+
+  testWidgets(
+      'tapping পকেট তসবীহ navigates to the real PocketTasbihScreen '
+      '(TRACKER Sprint 7.1)', (tester) async {
+    await pumpJourney(tester);
+
+    await tester.tap(find.text(S.pocketTasbih));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PocketTasbihScreen), findsOneWidget);
   });
 
   testWidgets('renders without error in dark theme', (tester) async {

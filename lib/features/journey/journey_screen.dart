@@ -118,6 +118,37 @@ class JourneyScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              // Pocket Tasbih's simple entry point (TRACKER Sprint 7.1) —
+              // Journey Hub is the most natural home among what's already
+              // built: no Settings screen exists yet to host it, and this
+              // screen already gathers every other "personal practice"
+              // surface (garden, stats, badges, share card).
+              GestureDetector(
+                onTap: () => Navigator.of(context).pushNamed(AppRoutes.tasbih),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: palette.cardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: palette.cardBorder, width: 1),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.fingerprint, color: palette.teal, size: 24),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          S.pocketTasbih,
+                          style: AppTextStyles.bnBody.colored(palette.headingText),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: palette.caption),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

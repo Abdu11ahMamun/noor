@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -152,6 +154,152 @@ void main() {
     expect(uncountedDecoration.color, isNull,
         reason: 'uncounted, non-divider beads have no fill');
     expect(countedDecoration.color, isNot(uncountedDecoration.color));
+  });
+
+  group('swipe navigation (additive — does not replace tap/prev/next)', () {
+    testWidgets('swiping left moves to the next bead', (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      await tester.tap(find.byKey(const ValueKey('bead_5')));
+      await settle(tester);
+      expect(find.text('ا5'), findsOneWidget);
+
+      // Negative dx = a leftward drag, i.e. a negative primaryVelocity —
+      // the same "swipe left" this screen maps to "next".
+      await tester.fling(
+        find.byType(TasbihRingScreen),
+        const Offset(-300, 0),
+        800,
+      );
+      await settle(tester);
+
+      expect(find.text('ا6'), findsOneWidget);
+    });
+
+    testWidgets('swiping right moves to the previous bead', (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      await tester.tap(find.byKey(const ValueKey('bead_5')));
+      await settle(tester);
+      expect(find.text('ا5'), findsOneWidget);
+
+      await tester.fling(
+        find.byType(TasbihRingScreen),
+        const Offset(300, 0),
+        800,
+      );
+      await settle(tester);
+
+      expect(find.text('ا4'), findsOneWidget);
+    });
+
+    testWidgets(
+        'swiping left past position 99 stays clamped at 99, no crash',
+        (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      await tester.tap(find.byKey(const ValueKey('bead_99')));
+      await settle(tester);
+      expect(find.text('ا99'), findsOneWidget);
+
+      await tester.fling(
+        find.byType(TasbihRingScreen),
+        const Offset(-300, 0),
+        800,
+      );
+      await settle(tester);
+
+      expect(find.text('ا99'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'swiping right below position 1 stays clamped at 1, no crash',
+        (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      // Fresh DB starts at position 1 already.
+      expect(find.text('ا1'), findsOneWidget);
+
+      await tester.fling(
+        find.byType(TasbihRingScreen),
+        const Offset(300, 0),
+        800,
+      );
+      await settle(tester);
+
+      expect(find.text('ا1'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tap-a-bead and prev/next buttons still work unchanged '
+        'alongside swipe', (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      // Swipe once (left → next, position 1 → 2)...
+      await tester.fling(
+        find.byType(TasbihRingScreen),
+        const Offset(-300, 0),
+        800,
+      );
+      await settle(tester);
+      expect(find.text('ا2'), findsOneWidget);
+
+      // ...then the existing tap-a-bead path still works...
+      await tester.tap(find.byKey(const ValueKey('bead_50')));
+      await settle(tester);
+      expect(find.text('ا50'), findsOneWidget);
+
+      // ...and the existing prev button still works.
+      await tester.tap(find.text('← আগের'));
+      await settle(tester);
+      expect(find.text('ا49'), findsOneWidget);
+    });
+  });
+
+  group('ringRotationForPosition (TRACKER follow-up: "make it rotatable")',
+      () {
+    test('position 1 needs no rotation — it is already at the top',
+        () {
+      expect(ringRotationForPosition(1), 0);
+    });
+
+    test('position 50 rotates backward by its own natural angle offset',
+        () {
+      const expected = -(49 / 99) * 2 * pi;
+      expect(ringRotationForPosition(50), closeTo(expected, 1e-9));
+    });
+
+    test('rotation grows more negative as position increases (no wrap, '
+        'since positions are clamped 1..99, never cyclic)', () {
+      final r1 = ringRotationForPosition(10);
+      final r2 = ringRotationForPosition(90);
+      expect(r2, lessThan(r1));
+    });
+  });
+
+  group('bead ring rotates visually (additive to the swipe navigation '
+      'above — every position change now animates the ring, not just '
+      'swipe)', () {
+    testWidgets(
+        'a rotation wrapper exists around the beads and settles after a '
+        'position change', (tester) async {
+      await seedNames(99);
+      await pumpScreen(tester);
+
+      await tester.tap(find.byKey(const ValueKey('bead_42')));
+      // Let the 350ms rotation animation fully settle.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.byKey(const ValueKey('bead_ring_rotation')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('renders without error in dark theme', (tester) async {
