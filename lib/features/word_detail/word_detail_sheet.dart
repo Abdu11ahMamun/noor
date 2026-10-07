@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart' show GardenState;
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/gold_pill.dart';
@@ -21,18 +22,6 @@ Future<void> showWordDetailSheet(BuildContext context, int wordId) {
   );
 }
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get sheetBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-  Color get handle => isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-}
-
 class _WordDetailSheet extends ConsumerWidget {
   const _WordDetailSheet({required this.wordId});
 
@@ -40,12 +29,12 @@ class _WordDetailSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final dataAsync = ref.watch(wordDetailProvider(wordId));
 
     return Container(
       decoration: BoxDecoration(
-        color: palette.sheetBg,
+        color: palette.cardBg,
         borderRadius: const BorderRadius.only(
           topLeft: Radius.circular(28),
           topRight: Radius.circular(28),
@@ -78,7 +67,7 @@ class _WordDetailSheet extends ConsumerWidget {
 class _WordDetailContent extends StatelessWidget {
   const _WordDetailContent({required this.palette, required this.data});
 
-  final _Palette palette;
+  final NoorColors palette;
   final WordDetailData data;
 
   @override
@@ -93,7 +82,7 @@ class _WordDetailContent extends StatelessWidget {
           width: 40,
           height: 4,
           decoration: BoxDecoration(
-            color: palette.handle,
+            color: palette.cardBorder,
             borderRadius: BorderRadius.circular(999),
           ),
         ),
@@ -155,7 +144,7 @@ class _WordDetailContent extends StatelessWidget {
 class _GardenStatusRow extends StatelessWidget {
   const _GardenStatusRow({required this.palette, required this.data});
 
-  final _Palette palette;
+  final NoorColors palette;
   final WordDetailData data;
 
   @override
@@ -170,7 +159,7 @@ class _GardenStatusRow extends StatelessWidget {
         dotColor = AppColors.goldLight;
         label = S.gardenFading;
       case GardenState.wilting:
-        dotColor = AppColors.rubric;
+        dotColor = palette.rubric;
         label = S.gardenWilting;
       case null:
         // Never attempted — a 4th case getGardenPreview's 3-state scheme

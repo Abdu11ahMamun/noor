@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../home/home_provider.dart' show homeSummaryProvider;
@@ -22,20 +23,6 @@ enum ShareTemplate { coverage, milestone, fatiha }
 final _fatihaCompleteProvider = FutureProvider.autoDispose<bool>((ref) {
   return ref.watch(wordsRepositoryProvider).isDayComplete(7);
 });
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
 
 class ShareCardScreen extends ConsumerStatefulWidget {
   const ShareCardScreen({super.key, this.shareOverride});
@@ -77,7 +64,7 @@ class _ShareCardScreenState extends ConsumerState<ShareCardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final coverageAsync = ref.watch(homeSummaryProvider);
     final journeyAsync = ref.watch(journeySummaryProvider);
     final fatihaAsync = ref.watch(_fatihaCompleteProvider);
@@ -154,7 +141,7 @@ class _TemplateThumb extends StatelessWidget {
     required this.onTap,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final ShareTemplate template;
   final bool selected;
   final VoidCallback onTap;
@@ -179,22 +166,28 @@ class _TemplateThumb extends StatelessWidget {
         height: 56,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: selected ? AppColors.gold.withValues(alpha: 0.15) : null,
+          color: selected ? palette.gold.withValues(alpha: 0.15) : null,
           border: Border.all(
-            color: selected ? AppColors.gold : palette.cardBorder,
+            color: selected ? palette.gold : palette.cardBorder,
             width: selected ? 2 : 1,
           ),
         ),
         alignment: Alignment.center,
         child: Icon(
           _icon,
-          color: selected ? AppColors.gold : palette.caption,
+          color: selected ? palette.gold : palette.caption,
         ),
       ),
     );
   }
 }
 
+/// The actual exported/shared PNG content (captured via `RenderRepaintBoundary`
+/// in `_handleShare`). Deliberately NOT theme-aware — Sprint 7.4's dark-mode
+/// audit confirmed this is intentional, not an oversight: a shared image
+/// should look the same to whoever receives it regardless of the sharer's
+/// own current theme, the same way a brand logo doesn't change color with
+/// the viewer's settings. Left on fixed `AppColors` light tokens on purpose.
 class _SharePreviewCard extends StatelessWidget {
   const _SharePreviewCard({
     required this.template,

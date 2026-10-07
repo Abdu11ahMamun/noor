@@ -242,4 +242,21 @@ void main() {
     expect(find.text(S.scrambleCheck), findsOneWidget);
     expect(find.text(S.scrambleClear), findsOneWidget);
   });
+
+  testWidgets('renders without error in dark theme', (tester) async {
+    await seedReadyAyah();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: const ScrambleScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -8,6 +8,7 @@ import 'package:noor/core/l10n/strings_bn.dart';
 import 'package:noor/core/repositories/reviews_repository.dart';
 import 'package:noor/core/repositories/words_repository.dart';
 import 'package:noor/core/router/app_router.dart';
+import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/features/flashcard/flashcard_screen.dart';
 import 'package:noor/features/home/home_provider.dart';
 import 'package:noor/features/quiz/quiz_screen.dart';
@@ -110,5 +111,40 @@ void main() {
     expect(quizScreen.coverageBeforeSession, expectedCoverageBefore,
         reason: 'must be the snapshot captured in initState, before this '
             "session's word was recorded — not learnedNow's inflated value");
+  });
+  testWidgets(
+      'every stage + the completion screen render without error in dark theme',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          home: const FlashcardScreen(day: 1),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text(S.seeWord));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.seeInAyah));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(S.sayInOwnWords));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(S.understood));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(S.easy));
+    await tester.pumpAndSettle();
+    expect(find.text(S.continueToQuiz), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -4,24 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/refrains_repository.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import 'refrains_hub_provider.dart';
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-}
 
 /// Lucide-style icon names as seeded (seed_refrain_groups.dart) mapped to
 /// the closest built-in Material stand-in — same "swap for real Lucide
@@ -66,7 +52,7 @@ class RefrainsHubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final groupsAsync = ref.watch(refrainsHubProvider);
     final groups = groupsAsync.asData?.value ?? const [];
 
@@ -110,7 +96,7 @@ class _GroupCard extends StatelessWidget {
     required this.onTap,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final RefrainGroupSummary group;
   final VoidCallback onTap;
 

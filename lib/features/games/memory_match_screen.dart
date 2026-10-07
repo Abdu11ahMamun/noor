@@ -5,29 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/game_empty_state.dart';
 import 'memory_match_provider.dart';
-
-/// Brightness-derived color roles — mirrors the other pushed screens'
-/// own `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-}
 
 class MemoryMatchScreen extends ConsumerWidget {
   const MemoryMatchScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final state = ref.watch(memoryMatchProvider);
 
     return Scaffold(
@@ -55,7 +44,7 @@ class MemoryMatchScreen extends ConsumerWidget {
 class _GameBody extends ConsumerWidget {
   const _GameBody({required this.palette, required this.state});
 
-  final _Palette palette;
+  final NoorColors palette;
   final MemoryMatchState state;
 
   @override
@@ -72,7 +61,7 @@ class _GameBody extends ConsumerWidget {
                 '${toBn(state.matchedPairs)}/${toBn(state.totalPairs)}'
                 '${S.pairsMatchedSuffix}',
                 style: AppTextStyles.bnSubheading
-                    .colored(AppColors.gold)
+                    .colored(palette.goldText)
                     .weighted(FontWeight.bold),
               ),
               Text(
@@ -125,6 +114,7 @@ class _GameBody extends ConsumerWidget {
                 final card = state.cards[index];
                 return _MatchTile(
                   key: ValueKey(card.id),
+                  palette: palette,
                   card: card,
                   onTap: () =>
                       ref.read(memoryMatchProvider.notifier).flipCard(card.id),
@@ -139,8 +129,14 @@ class _GameBody extends ConsumerWidget {
 }
 
 class _MatchTile extends StatelessWidget {
-  const _MatchTile({super.key, required this.card, required this.onTap});
+  const _MatchTile({
+    super.key,
+    required this.palette,
+    required this.card,
+    required this.onTap,
+  });
 
+  final NoorColors palette;
   final MatchCard card;
   final VoidCallback onTap;
 
@@ -150,8 +146,8 @@ class _MatchTile extends StatelessWidget {
       onTap: card.isMatched ? null : onTap,
       child: _FlipCard(
         isFaceUp: card.isFaceUp,
-        front: const _CardFaceDown(),
-        back: _CardFaceUp(card: card),
+        front: _CardFaceDown(palette: palette),
+        back: _CardFaceUp(palette: palette, card: card),
       ),
     );
   }
@@ -233,27 +229,32 @@ class _FlipCardState extends State<_FlipCard>
 }
 
 class _CardFaceDown extends StatelessWidget {
-  const _CardFaceDown();
+  const _CardFaceDown({required this.palette});
+
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.parchmentDeep,
+        color: palette.cardBorder,
         borderRadius: BorderRadius.circular(16),
       ),
       alignment: Alignment.center,
       // Closest built-in stand-in for the master spec's khatam-star motif
       // until a real illustrated asset lands (same reasoning as the badge
-      // gallery's Material-icon placeholders).
+      // gallery's Material-icon placeholders). goldLight is deliberately
+      // unbranched — it already equals darkGold's hex (see
+      // docs/dark_mode_audit.md), so no NoorColors token would add anything.
       child: const Icon(Icons.star_rounded, color: AppColors.goldLight, size: 28),
     );
   }
 }
 
 class _CardFaceUp extends StatelessWidget {
-  const _CardFaceUp({required this.card});
+  const _CardFaceUp({required this.palette, required this.card});
 
+  final NoorColors palette;
   final MatchCard card;
 
   @override
@@ -275,14 +276,14 @@ class _CardFaceUp extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.parchmentBright,
+        color: palette.cardBg,
         borderRadius: BorderRadius.circular(16),
         // Deliberate: goldLight for the Arabic face, teal for the Bengali
         // face — a subtle, consistent "this position type = this
         // language" pattern for users to pick up on, not an arbitrary
         // color choice.
         border: Border.all(
-          color: card.isArabicFace ? AppColors.goldLight : AppColors.teal,
+          color: card.isArabicFace ? AppColors.goldLight : palette.teal,
           width: 1.5,
         ),
       ),

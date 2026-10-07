@@ -7,6 +7,7 @@ import '../../core/repositories/reviews_repository.dart' show GardenPreview;
 import '../../core/repositories/surahs_repository.dart' show AyahSpark;
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/garden_dots_strip.dart';
@@ -17,24 +18,6 @@ import 'home_tasbih_card.dart';
 /// light-mode colors by default (see its doc comment), so dark-mode
 /// correctness here means explicitly overriding with `.colored(...)` at
 /// each use site — there is no dark-aware style constant to fall back on.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get greetingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get gearIcon => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-  Color get track => isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-  Color get rubric => isDark ? AppColors.darkRubric : AppColors.rubric;
-}
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -56,7 +39,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final summaryAsync = ref.watch(homeSummaryProvider);
     final lessonAsync = ref.watch(todayLessonProvider);
     final gardenAsync = ref.watch(gardenPreviewProvider);
@@ -133,7 +116,7 @@ class HomeScreen extends ConsumerWidget {
 class _GreetingRow extends StatelessWidget {
   const _GreetingRow({required this.palette});
 
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
@@ -142,7 +125,7 @@ class _GreetingRow extends StatelessWidget {
       children: [
         Text(
           S.greeting,
-          style: AppTextStyles.bnSubheading.colored(palette.greetingText),
+          style: AppTextStyles.bnSubheading.colored(palette.headingText),
         ),
         GestureDetector(
           // Root cause of the real-device "gear icon doesn't work" report
@@ -168,7 +151,7 @@ class _GreetingRow extends StatelessWidget {
             child: Icon(
               Icons.settings_outlined,
               size: 24,
-              color: palette.gearIcon,
+              color: palette.caption,
             ),
           ),
         ),
@@ -180,7 +163,7 @@ class _GreetingRow extends StatelessWidget {
 class _StreakCoverageCard extends StatelessWidget {
   const _StreakCoverageCard({required this.palette, required this.summary});
 
-  final _Palette palette;
+  final NoorColors palette;
   final HomeSummary summary;
 
   @override
@@ -205,7 +188,7 @@ class _StreakCoverageCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 '${S.streakLabel}: ${toBn(summary.streakDays)} ${S.daysUnit}',
-                style: AppTextStyles.bnSubheading.colored(palette.gold),
+                style: AppTextStyles.bnSubheading.colored(palette.goldText),
               ),
             ],
           ),
@@ -223,7 +206,7 @@ class _StreakCoverageCard extends StatelessWidget {
                 '${toBn(summary.coveragePercent, decimals: 0)}%',
                 style: AppTextStyles.uiLabel
                     .weighted(FontWeight.bold)
-                    .colored(palette.gold),
+                    .colored(palette.goldText),
               ),
             ],
           ),
@@ -242,7 +225,7 @@ class _StreakCoverageCard extends StatelessWidget {
 class _TodayLessonCard extends StatelessWidget {
   const _TodayLessonCard({required this.palette, required this.lesson});
 
-  final _Palette palette;
+  final NoorColors palette;
   final TodayLesson lesson;
 
   @override
@@ -259,7 +242,7 @@ class _TodayLessonCard extends StatelessWidget {
         children: [
           Text(
             '${S.todayLesson} · ${toBn(lesson.dayNumber)}${S.dayOrdinalSuffix}',
-            style: AppTextStyles.bnSubheading.colored(palette.greetingText),
+            style: AppTextStyles.bnSubheading.colored(palette.headingText),
           ),
           const SizedBox(height: 8),
           Text(
@@ -305,7 +288,7 @@ class _TodayLessonCard extends StatelessWidget {
 class _GardenStripCard extends StatelessWidget {
   const _GardenStripCard({required this.palette, required this.preview});
 
-  final _Palette palette;
+  final NoorColors palette;
   final GardenPreview preview;
 
   @override
@@ -328,7 +311,7 @@ class _GardenStripCard extends StatelessWidget {
 class _AyahSparkCard extends StatelessWidget {
   const _AyahSparkCard({required this.palette, required this.spark});
 
-  final _Palette palette;
+  final NoorColors palette;
   final AyahSpark spark;
 
   @override
@@ -347,7 +330,7 @@ class _AyahSparkCard extends StatelessWidget {
         children: [
           Text(
             S.dailySpark,
-            style: AppTextStyles.bnCaption.colored(palette.gold),
+            style: AppTextStyles.bnCaption.colored(palette.goldText),
           ),
           const SizedBox(height: 12),
           Directionality(
@@ -370,7 +353,7 @@ class _AyahSparkCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             spark.banglaTranslation,
-            style: AppTextStyles.bnBody.colored(palette.greetingText),
+            style: AppTextStyles.bnBody.colored(palette.headingText),
           ),
           const SizedBox(height: 8),
           Text(
@@ -387,7 +370,7 @@ class _AyahSparkCard extends StatelessWidget {
 class _DailyFactCard extends StatelessWidget {
   const _DailyFactCard({required this.palette, required this.word});
 
-  final _Palette palette;
+  final NoorColors palette;
   final Word word;
 
   @override
@@ -404,12 +387,12 @@ class _DailyFactCard extends StatelessWidget {
         children: [
           Text(
             S.didYouKnow,
-            style: AppTextStyles.bnCaption.colored(palette.gold),
+            style: AppTextStyles.bnCaption.colored(palette.goldText),
           ),
           const SizedBox(height: 8),
           Text(
             word.hookFactBn ?? '',
-            style: AppTextStyles.bnBody.colored(palette.greetingText),
+            style: AppTextStyles.bnBody.colored(palette.headingText),
           ),
           const SizedBox(height: 8),
           Text(
@@ -425,7 +408,7 @@ class _DailyFactCard extends StatelessWidget {
 class _CoverageBar extends StatelessWidget {
   const _CoverageBar({required this.palette, required this.targetPercent});
 
-  final _Palette palette;
+  final NoorColors palette;
   final double targetPercent;
 
   @override
@@ -438,7 +421,7 @@ class _CoverageBar extends StatelessWidget {
         return Container(
           height: 10,
           decoration: BoxDecoration(
-            color: palette.track,
+            color: palette.cardBorder,
             borderRadius: BorderRadius.circular(999),
           ),
           child: FractionallySizedBox(

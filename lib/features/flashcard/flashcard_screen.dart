@@ -6,8 +6,8 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/gold_pill.dart';
 import '../home/home_provider.dart' show totalCorpusOccurrences;
@@ -35,6 +35,14 @@ class FlashcardScreen extends ConsumerStatefulWidget {
 }
 
 class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
+  // Set fresh at the top of every build() — every _buildXxx/_stageN helper
+  // below is a private instance method called synchronously within that
+  // same build(), so a plain field (not a constructor param threaded
+  // through each one) is the least invasive way to make them all
+  // theme-aware (Sprint 7.4 — this whole screen had NO brightness
+  // awareness at all before; see docs/dark_mode_audit.md).
+  late NoorColors _palette;
+
   int _wordIndex = 0;
   int _stage = 1;
   bool _stage4Ready = false;
@@ -115,10 +123,11 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _palette = context.noor;
     final wordsAsync = ref.watch(_dayWordsProvider(widget.day));
 
     return Scaffold(
-      backgroundColor: AppColors.parchment,
+      backgroundColor: _palette.pageBg,
       body: SafeArea(
         child: wordsAsync.when(
           data: (words) {
@@ -127,20 +136,20 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
               return Center(
                 child: Text(
                   'আজকের কোনো শব্দ পাওয়া যায়নি',
-                  style: AppTextStyles.bnBody,
+                  style: AppTextStyles.bnBody.colored(_palette.headingText),
                 ),
               );
             }
             final word = words[_wordIndex];
             return Center(child: _buildCard(word, words.length));
           },
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: AppColors.teal),
+          loading: () => Center(
+            child: CircularProgressIndicator(color: _palette.teal),
           ),
           error: (error, stackTrace) => Center(
             child: Text(
               'ত্রুটি: $error',
-              style: AppTextStyles.bnBody,
+              style: AppTextStyles.bnBody.colored(_palette.headingText),
             ),
           ),
         ),
@@ -154,9 +163,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         margin: const EdgeInsets.all(20),
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: AppColors.parchmentBright,
+          color: _palette.cardBg,
           borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.parchmentDeep, width: 1),
+          border: Border.all(color: _palette.cardBorder, width: 1),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -190,7 +199,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           height: 8,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: reached ? AppColors.teal : AppColors.parchmentDeep,
+            color: reached ? _palette.teal : _palette.cardBorder,
           ),
         );
       }),
@@ -253,7 +262,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         Text(
           S.wordAppearedInQuran,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bnCaption,
+          style: AppTextStyles.bnCaption.colored(_palette.caption),
         ),
         const SizedBox(height: 16),
         TweenAnimationBuilder<int>(
@@ -263,14 +272,16 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           curve: Curves.easeOut,
           builder: (context, value, child) => Text(
             toBnFormatted(value),
-            style: AppTextStyles.numeralDisplay,
+            // Large numeral (40sp bold) on cardBg: brand gold (3.18:1) clears the
+            // 3:1 large-text bar, so it deliberately keeps `gold`, not `goldText`.
+            style: AppTextStyles.numeralDisplay.colored(_palette.gold),
           ),
         ),
         const SizedBox(height: 16),
         Text(
           S.timesExclaim,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bnCaption,
+          style: AppTextStyles.bnCaption.colored(_palette.caption),
         ),
       ],
     );
@@ -283,22 +294,22 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         // Audio button removed — will add when audio files are ready
         Text(
           word.arabic,
-          style: AppTextStyles.arabicHero,
+          style: AppTextStyles.arabicHero.colored(_palette.headingText),
         ),
         const SizedBox(height: 8),
         Text(
           word.transliteration,
-          style: AppTextStyles.bnCaption,
+          style: AppTextStyles.bnCaption.colored(_palette.caption),
         ),
         const SizedBox(height: 12),
         Text(
           word.banglaMeaning,
-          style: AppTextStyles.bnHeading.colored(AppColors.teal),
+          style: AppTextStyles.bnHeading.colored(_palette.teal),
         ),
         const SizedBox(height: 4),
         Text(
           word.englishMeaning,
-          style: AppTextStyles.bnCaption,
+          style: AppTextStyles.bnCaption.colored(_palette.caption),
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -306,7 +317,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           spacing: 8,
           children: [
             if (hasRoot) GoldPill(text: word.root!),
-            _Chip(text: word.wordType),
+            _Chip(palette: _palette, text: word.wordType),
           ],
         ),
       ],
@@ -318,7 +329,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
       children: [
         Text(
           S.usedInAyah,
-          style: AppTextStyles.bnCaption.colored(AppColors.gold).weighted(FontWeight.w600),
+          style: AppTextStyles.bnCaption.colored(_palette.goldText).weighted(FontWeight.w600),
         ),
         const SizedBox(height: 20),
         _highlightedAyah(word),
@@ -326,12 +337,12 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         Text(
           'বলুন, তিনিই আল্লাহ, এক ও অদ্বিতীয়।',
           textAlign: TextAlign.center,
-          style: AppTextStyles.bnBody,
+          style: AppTextStyles.bnBody.colored(_palette.headingText),
         ),
         const SizedBox(height: 8),
         Text(
           'সূরা আল-ইখলাস, আয়াত ১',
-          style: AppTextStyles.bnCaption.colored(AppColors.rubric),
+          style: AppTextStyles.bnCaption.colored(_palette.rubric),
         ),
       ],
     );
@@ -342,7 +353,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
       return Text(
         _placeholderAyah,
         textAlign: TextAlign.center,
-        style: AppTextStyles.arabicLarge.sized(28),
+        style: AppTextStyles.arabicLarge.sized(28).colored(_palette.headingText),
       );
     }
 
@@ -354,8 +365,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
         spans.add(
           TextSpan(
             text: word.arabic,
-            style: const TextStyle(
-              color: AppColors.teal,
+            style: TextStyle(
+              color: _palette.teal,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -363,30 +374,30 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
       }
     }
 
-    return RichText(
-      textAlign: TextAlign.center,
-      text: TextSpan(
-        style: AppTextStyles.arabicLarge.sized(28),
+    return Text.rich(
+      TextSpan(
+        style: AppTextStyles.arabicLarge.sized(28).colored(_palette.headingText),
         children: spans,
       ),
+      textAlign: TextAlign.center,
     );
   }
 
   Widget _stage4SelfExplain() {
     return Column(
       children: [
-        const Icon(Icons.edit_outlined, size: 48, color: AppColors.gold),
+        Icon(Icons.edit_outlined, size: 48, color: _palette.gold),
         const SizedBox(height: 20),
         Text(
           S.selfExplainPrompt,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bnBody,
+          style: AppTextStyles.bnBody.colored(_palette.headingText),
         ),
         const SizedBox(height: 8),
         Text(
           S.selfExplainHint,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bnCaption,
+          style: AppTextStyles.bnCaption.colored(_palette.caption),
         ),
       ],
     );
@@ -396,7 +407,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
     return Text(
       S.confidencePrompt,
       textAlign: TextAlign.center,
-      style: AppTextStyles.bnBody,
+      style: AppTextStyles.bnBody.colored(_palette.headingText),
     );
   }
 
@@ -408,7 +419,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           Expanded(
             child: _ConfidenceButton(
               label: S.hard,
-              color: AppColors.rubric,
+              color: _palette.rubric,
               onTap: () =>
                   _onConfidence(word, InitialConfidence.hard, wordCount),
             ),
@@ -417,7 +428,8 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           Expanded(
             child: _ConfidenceButton(
               label: S.okay,
-              color: AppColors.gold,
+              color: _palette.gold,
+              textColor: _palette.goldText,
               onTap: () =>
                   _onConfidence(word, InitialConfidence.okay, wordCount),
             ),
@@ -426,7 +438,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
           Expanded(
             child: _ConfidenceButton(
               label: S.easy,
-              color: AppColors.sage,
+              color: _palette.sage,
               onTap: () =>
                   _onConfidence(word, InitialConfidence.easy, wordCount),
             ),
@@ -446,7 +458,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
             Text(
               'আজকের ৫টি শব্দ শেষ! ✦',
               textAlign: TextAlign.center,
-              style: AppTextStyles.bnHeading.colored(AppColors.teal),
+              style: AppTextStyles.bnHeading.colored(_palette.teal),
             ),
             const SizedBox(height: 32),
             SizedBox(
@@ -466,7 +478,7 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
                     ),
                   );
                 },
-                child: Text(S.continueToQuiz),
+                child: const Text(S.continueToQuiz),
               ),
             ),
           ],
@@ -477,8 +489,9 @@ class _FlashcardScreenState extends ConsumerState<FlashcardScreen> {
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.text});
+  const _Chip({required this.palette, required this.text});
 
+  final NoorColors palette;
   final String text;
 
   @override
@@ -486,12 +499,12 @@ class _Chip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.parchmentDeep,
+        color: palette.cardBorder,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         text,
-        style: AppTextStyles.bnCaption,
+        style: AppTextStyles.bnCaption.colored(palette.caption),
       ),
     );
   }
@@ -501,11 +514,18 @@ class _ConfidenceButton extends StatelessWidget {
   const _ConfidenceButton({
     required this.label,
     required this.color,
+    this.textColor,
     required this.onTap,
   });
 
   final String label;
+
+  /// Border + tinted fill.
   final Color color;
+
+  /// Label color when it must differ from [color] (brand gold is a fill/
+  /// border color only; its label uses `goldText`). Defaults to [color].
+  final Color? textColor;
   final VoidCallback onTap;
 
   @override
@@ -523,7 +543,7 @@ class _ConfidenceButton extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: AppTextStyles.bnCaption.colored(color).weighted(FontWeight.w600).sized(14),
+          style: AppTextStyles.bnCaption.colored(textColor ?? color).weighted(FontWeight.w600).sized(14),
         ),
       ),
     );

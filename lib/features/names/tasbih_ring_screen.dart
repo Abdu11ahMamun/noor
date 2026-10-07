@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/names_repository.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/gold_pill.dart';
@@ -17,21 +17,6 @@ final _nameAtPositionProvider =
     FutureProvider.autoDispose.family<Name99?, int>((ref, position) {
   return ref.watch(namesRepositoryProvider).getNameByPosition(position);
 });
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get uncountedOutline =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-}
 
 class TasbihRingScreen extends ConsumerStatefulWidget {
   const TasbihRingScreen({super.key});
@@ -82,7 +67,7 @@ class _TasbihRingScreenState extends ConsumerState<TasbihRingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final beadsAsync = ref.watch(tasbihBeadsProvider);
     final currentAsync = ref.watch(tasbihCurrentPositionProvider);
     _maybeInitViewedPosition(currentAsync.asData?.value);
@@ -177,7 +162,7 @@ class _BeadRing extends StatelessWidget {
   static const _radius = 140.0;
   static const _boxSize = 340.0;
 
-  final _Palette palette;
+  final NoorColors palette;
   final List<BeadState> beads;
   final int viewedPosition;
   final ValueChanged<int> onTapBead;
@@ -242,16 +227,16 @@ class _BeadRing extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: bead.isCounted ? AppColors.gold : null,
+        color: bead.isCounted ? palette.gold : null,
         border: Border.all(
-          color: bead.isDivider ? AppColors.tealDeep : palette.uncountedOutline,
+          color: bead.isDivider ? palette.tealDeep : palette.cardBorder,
           width: bead.isDivider ? 2 : 1.5,
         ),
       ),
     );
 
     if (isViewed) {
-      circle = PulseRing(color: AppColors.tealDeep, size: size, child: circle);
+      circle = PulseRing(color: palette.tealDeep, size: size, child: circle);
     }
 
     return Positioned(
@@ -270,7 +255,7 @@ class _BeadRing extends StatelessWidget {
 class _NameCard extends StatelessWidget {
   const _NameCard({required this.palette, required this.name});
 
-  final _Palette palette;
+  final NoorColors palette;
   final Name99 name;
 
   @override
@@ -286,7 +271,7 @@ class _NameCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(width: 4, color: AppColors.tealDeep),
+              Container(width: 4, color: palette.tealDeep),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -305,7 +290,7 @@ class _NameCard extends StatelessWidget {
                       const SizedBox(height: 12),
                       Text(
                         name.bangla,
-                        style: AppTextStyles.bnHeading.colored(AppColors.tealDeep),
+                        style: AppTextStyles.bnHeading.colored(palette.tealDeep),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -332,7 +317,7 @@ class _NameCard extends StatelessWidget {
                         const SizedBox(height: 16),
                         Text(
                           S.didYouKnow,
-                          style: AppTextStyles.bnCaption.colored(AppColors.gold),
+                          style: AppTextStyles.bnCaption.colored(palette.goldText),
                         ),
                         const SizedBox(height: 4),
                         Text(

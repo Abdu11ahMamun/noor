@@ -6,25 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/database/app_database.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../shared/widgets/game_empty_state.dart';
 import 'scramble_provider.dart';
-
-/// Brightness-derived color roles — mirrors the other pushed screens'
-/// own `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
 
 class ScrambleScreen extends ConsumerStatefulWidget {
   const ScrambleScreen({super.key});
@@ -68,7 +53,7 @@ class _ScrambleScreenState extends ConsumerState<ScrambleScreen>
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final state = ref.watch(scrambleProvider);
 
     return Scaffold(
@@ -106,7 +91,7 @@ class _PuzzleBody extends ConsumerWidget {
     required this.onCheck,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final ScrambleState state;
   final AnimationController shakeController;
   final VoidCallback onCheck;
@@ -123,7 +108,7 @@ class _PuzzleBody extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.parchmentBright,
+              color: palette.cardBg,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: palette.cardBorder, width: 1),
             ),
@@ -153,6 +138,7 @@ class _PuzzleBody extends ConsumerWidget {
               return Transform.translate(offset: Offset(dx, 0), child: child);
             },
             child: _SlotsRow(
+              palette: palette,
               slots: state.slots,
               glow: state.success,
               onTapSlot: (i) =>
@@ -170,6 +156,7 @@ class _PuzzleBody extends ConsumerWidget {
             )
           else ...[
             _TilePool(
+              palette: palette,
               tiles: state.tiles,
               onTapTile: (i) =>
                   ref.read(scrambleProvider.notifier).placeTile(i),
@@ -202,11 +189,13 @@ class _PuzzleBody extends ConsumerWidget {
 
 class _SlotsRow extends StatelessWidget {
   const _SlotsRow({
+    required this.palette,
     required this.slots,
     required this.glow,
     required this.onTapSlot,
   });
 
+  final NoorColors palette;
   final List<SurahWord?> slots;
   final bool glow;
   final ValueChanged<int> onTapSlot;
@@ -222,7 +211,7 @@ class _SlotsRow extends StatelessWidget {
         for (var i = 0; i < slots.length; i++)
           GestureDetector(
             onTap: slots[i] == null ? null : () => onTapSlot(i),
-            child: _Slot(word: slots[i], glow: glow),
+            child: _Slot(palette: palette, word: slots[i], glow: glow),
           ),
       ],
     );
@@ -230,8 +219,9 @@ class _SlotsRow extends StatelessWidget {
 }
 
 class _Slot extends StatelessWidget {
-  const _Slot({required this.word, required this.glow});
+  const _Slot({required this.palette, required this.word, required this.glow});
 
+  final NoorColors palette;
   final SurahWord? word;
   final bool glow;
 
@@ -241,13 +231,13 @@ class _Slot extends StatelessWidget {
       width: 56,
       height: 56,
       child: word == null
-          ? CustomPaint(painter: _DashedBorderPainter())
+          ? CustomPaint(painter: _DashedBorderPainter(color: AppColors.goldLight))
           : Container(
               decoration: BoxDecoration(
-                color: glow ? AppColors.gold.withValues(alpha: 0.15) : null,
+                color: glow ? palette.gold.withValues(alpha: 0.15) : null,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: glow ? AppColors.gold : AppColors.goldLight,
+                  color: glow ? palette.gold : AppColors.goldLight,
                   width: glow ? 2 : 1,
                 ),
               ),
@@ -267,10 +257,14 @@ class _Slot extends StatelessWidget {
 /// widget exists anywhere else in the app and pulling in a new package for
 /// one cosmetic border isn't warranted, so this is a small local painter.
 class _DashedBorderPainter extends CustomPainter {
+  _DashedBorderPainter({required this.color});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.goldLight
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
 
@@ -300,12 +294,14 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 class _TilePool extends StatelessWidget {
-  const _TilePool({required this.tiles, required this.onTapTile});
+  const _TilePool({required this.palette, required this.tiles, required this.onTapTile});
 
+  final NoorColors palette;
   final List<SurahWord> tiles;
   final ValueChanged<int> onTapTile;
 
@@ -323,7 +319,7 @@ class _TilePool extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: AppColors.parchmentBright,
+                color: palette.cardBg,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: AppColors.goldLight, width: 1),
               ),

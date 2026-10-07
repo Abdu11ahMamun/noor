@@ -6,6 +6,7 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/refrains_repository.dart';
 import '../../core/repositories/reviews_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 
@@ -58,21 +59,6 @@ final _refrainDetailProvider =
   );
 });
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
-
 class RefrainDetailScreen extends ConsumerStatefulWidget {
   const RefrainDetailScreen({super.key, required this.refrainId});
 
@@ -88,7 +74,7 @@ class _RefrainDetailScreenState extends ConsumerState<RefrainDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final bundleAsync = ref.watch(_refrainDetailProvider(_currentId));
 
     return Scaffold(
@@ -123,7 +109,7 @@ class _DetailBody extends StatelessWidget {
     required this.onNavigate,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final _RefrainDetailBundle bundle;
   final ValueChanged<int> onNavigate;
 
@@ -236,7 +222,7 @@ class _OccurrencePill extends StatelessWidget {
     required this.isPending,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final Refrain refrain;
   final bool isPending;
 
@@ -257,7 +243,7 @@ class _OccurrencePill extends StatelessWidget {
       child: Text(
         '$countText · $reference',
         style: AppTextStyles.bnCaption
-            .colored(palette.gold)
+            .colored(palette.goldText)
             .weighted(FontWeight.bold),
       ),
     );
@@ -271,7 +257,7 @@ class _WordBridgeChip extends StatelessWidget {
     required this.isLearned,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final Word word;
   final bool isLearned;
 
@@ -306,7 +292,7 @@ class _PrevNextRow extends StatelessWidget {
 
   /// "{current}/{total}" within the group, Bengali digits.
   final String position;
-  final _Palette palette;
+  final NoorColors palette;
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
 

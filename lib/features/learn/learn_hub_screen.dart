@@ -3,25 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import 'learn_hub_provider.dart';
-
-/// Brightness-derived color roles for this screen — mirrors HomeScreen's
-/// `_Palette` (see its doc comment for why this isn't a shared constant).
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-}
 
 class _SegmentDef {
   const _SegmentDef({
@@ -63,7 +48,7 @@ class LearnHubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final summaryAsync = ref.watch(learnHubSummaryProvider);
 
     // Same avoid-a-jump principle as HomeScreen: loading/error states show
@@ -77,25 +62,25 @@ class LearnHubScreen extends ConsumerWidget {
     final segments = [
       _SegmentDef(
         title: S.vocab,
-        accent: AppColors.teal,
+        accent: palette.teal,
         route: AppRoutes.dayPath,
         summary: summary.vocab,
       ),
       _SegmentDef(
         title: S.refrains,
-        accent: AppColors.gold,
+        accent: palette.gold,
         route: AppRoutes.refrains,
         summary: summary.refrains,
       ),
       _SegmentDef(
         title: S.salahSurahs,
-        accent: AppColors.rubric,
+        accent: palette.rubric,
         route: AppRoutes.surahs,
         summary: summary.surahs,
       ),
       _SegmentDef(
         title: S.namesOfAllah,
-        accent: AppColors.tealDeep,
+        accent: palette.tealDeep,
         route: AppRoutes.names,
         summary: summary.names,
       ),
@@ -129,7 +114,7 @@ class LearnHubScreen extends ConsumerWidget {
 class _SegmentCard extends StatelessWidget {
   const _SegmentCard({required this.palette, required this.segment});
 
-  final _Palette palette;
+  final NoorColors palette;
   final _SegmentDef segment;
 
   @override

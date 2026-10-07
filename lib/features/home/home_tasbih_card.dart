@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/bead_ring.dart';
 import 'home_tasbih_provider.dart';
@@ -62,13 +62,13 @@ class _HomeTasbihCardState extends ConsumerState<HomeTasbihCard>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardBg = isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-    final cardBorder = isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-    final headingText = isDark ? AppColors.darkTextPri : AppColors.ink;
-    final caption = isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-    final teal = isDark ? AppColors.darkTeal : AppColors.teal;
-    final gold = isDark ? AppColors.darkGold : AppColors.gold;
+    final noor = context.noor;
+    final cardBg = noor.cardBg;
+    final cardBorder = noor.cardBorder;
+    final headingText = noor.headingText;
+    final caption = noor.caption;
+    final teal = noor.teal;
+    final gold = noor.gold;
 
     final count = ref.watch(homeTasbihProvider).count;
     final filledInLap =
@@ -117,6 +117,9 @@ class _HomeTasbihCardState extends ConsumerState<HomeTasbihCard>
                 diameter: 140,
                 centerChild: Text(
                   toBn(count),
+                  // Large numeral (40sp bold) on cardBg: brand gold (3.18:1)
+                  // clears the 3:1 large-text bar, so it keeps `gold`, not
+                  // `goldText`.
                   style: AppTextStyles.numeralDisplay.colored(gold).sized(40),
                 ),
               ),

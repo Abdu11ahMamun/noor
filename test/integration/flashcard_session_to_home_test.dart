@@ -208,7 +208,10 @@ void main() {
         reason: 'documents that backing out of an unfinished quiz is '
             'currently possible — see TRACKER Sprint 1.3 note');
 
-    await tester.pageBack();
+    // System back (Android back button / iOS swipe) — the quiz no longer has
+    // an AppBar, so `tester.pageBack()`'s AppBar back-button lookup does not
+    // apply; the pop itself is exactly what this test is about.
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
     // Back on the Home stand-in, quiz abandoned mid-question.

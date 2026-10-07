@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/settings_repository.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../shared/widgets/anchor_card.dart';
 
 final _selectedAnchorProvider = StateProvider.autoDispose<String?>(
@@ -18,9 +18,10 @@ class OnboardingScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedAnchor = ref.watch(_selectedAnchorProvider);
+    final palette = context.noor;
 
     return Scaffold(
-      backgroundColor: AppColors.parchment,
+      backgroundColor: palette.pageBg,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -37,7 +38,7 @@ class OnboardingScreen extends ConsumerWidget {
               Text(
                 S.onboardingSubtext,
                 textAlign: TextAlign.center,
-                style: AppTextStyles.bnBody.colored(AppColors.inkSoft),
+                style: AppTextStyles.bnBody.colored(palette.caption),
               ),
               const SizedBox(height: 40),
               for (final option in anchorOptions) ...[

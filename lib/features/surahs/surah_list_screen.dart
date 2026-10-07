@@ -3,32 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import 'surah_list_provider.dart';
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get rubric => isDark ? AppColors.darkRubric : AppColors.rubric;
-  Color get track => isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-}
 
 class SurahListScreen extends ConsumerWidget {
   const SurahListScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final surahsAsync = ref.watch(surahListProvider);
     final surahs = surahsAsync.asData?.value ?? const [];
 
@@ -60,7 +45,7 @@ class SurahListScreen extends ConsumerWidget {
 class _SurahRow extends StatelessWidget {
   const _SurahRow({required this.palette, required this.surah});
 
-  final _Palette palette;
+  final NoorColors palette;
   final SurahListItem surah;
 
   @override
@@ -120,7 +105,7 @@ class _SurahRow extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: surah.completedRatio.clamp(0.0, 1.0),
                             minHeight: 6,
-                            backgroundColor: palette.track,
+                            backgroundColor: palette.cardBorder,
                             valueColor: AlwaysStoppedAnimation(palette.rubric),
                           ),
                         ),
@@ -141,7 +126,7 @@ class _Tag extends StatelessWidget {
   const _Tag({required this.text, required this.palette});
 
   final String text;
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {

@@ -5,6 +5,7 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/pulse_ring.dart';
@@ -16,20 +17,6 @@ import 'day_path_provider.dart';
 /// than pixel-exact. Good enough for a first pass (TRACKER Sprint 3.4);
 /// exact positioning would need real per-item metrics from the list.
 const _kApproxRowHeight = 88.0;
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-  Color get lockedOutline =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-}
 
 class DayPathScreen extends ConsumerStatefulWidget {
   const DayPathScreen({super.key});
@@ -70,7 +57,7 @@ class _DayPathScreenState extends ConsumerState<DayPathScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final nodesAsync = ref.watch(dayPathProvider);
 
     return Scaffold(
@@ -113,7 +100,7 @@ class _DayRow extends StatelessWidget {
     required this.onTap,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final DayNode node;
   final void Function(BuildContext context, int day) onTap;
 
@@ -165,7 +152,7 @@ class _DayRow extends StatelessWidget {
 class _DayCircle extends StatelessWidget {
   const _DayCircle({required this.palette, required this.node});
 
-  final _Palette palette;
+  final NoorColors palette;
   final DayNode node;
 
   @override
@@ -180,7 +167,12 @@ class _DayCircle extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(color: palette.gold, shape: BoxShape.circle),
-          child: const Icon(Icons.check, color: Colors.white),
+          // AppColors.ink deliberately unbranched: the circle behind this
+          // icon is always a gold/darkGold fill (both light-toned), so a
+          // fixed dark icon reads well on either — unlike `Colors.white`,
+          // which measured 2.07:1 against darkGold (below the 3:1 floor;
+          // see docs/dark_mode_audit.md Q2).
+          child: const Icon(Icons.check, color: AppColors.ink),
         );
       case DayNodeState.current:
         circle = Container(
@@ -201,7 +193,7 @@ class _DayCircle extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: palette.lockedOutline, width: 2),
+            border: Border.all(color: palette.cardBorder, width: 2),
           ),
           alignment: Alignment.center,
           child: Text(

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../shared/widgets/anchor_card.dart';
 import 'settings_provider.dart';
@@ -12,26 +12,12 @@ import 'settings_provider.dart';
 /// its `divisions: 3` (0..3).
 const _fontScaleStops = [0.85, 1.0, 1.15, 1.3];
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
-
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
 
@@ -172,7 +158,7 @@ class SettingsScreen extends ConsumerWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.palette, required this.title});
 
-  final _Palette palette;
+  final NoorColors palette;
   final String title;
 
   @override

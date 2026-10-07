@@ -5,6 +5,7 @@ import '../../core/database/app_database.dart';
 import '../../core/repositories/reviews_repository.dart';
 import '../../core/repositories/surahs_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../word_detail/word_detail_sheet.dart';
@@ -81,21 +82,6 @@ final _surahReaderProvider =
   );
 });
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get rubric => isDark ? AppColors.darkRubric : AppColors.rubric;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-}
-
 class SurahReaderScreen extends ConsumerStatefulWidget {
   const SurahReaderScreen({super.key, required this.surahId});
 
@@ -167,7 +153,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final bundleAsync = ref.watch(_surahReaderProvider(widget.surahId));
 
     return Scaffold(
@@ -224,7 +210,7 @@ class _SurahReaderScreenState extends ConsumerState<SurahReaderScreen> {
 class _QuickFactsCard extends StatelessWidget {
   const _QuickFactsCard({required this.palette, required this.surah});
 
-  final _Palette palette;
+  final NoorColors palette;
   final Surah surah;
 
   @override
@@ -286,7 +272,7 @@ class _Tag extends StatelessWidget {
   const _Tag({required this.text, required this.palette});
 
   final String text;
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
@@ -309,7 +295,7 @@ class _AyahBlock extends StatelessWidget {
     required this.learnedWordIds,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final _AyahGroup ayah;
   final Set<int> learnedWordIds;
 
@@ -356,13 +342,16 @@ class _AyahBlock extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.parchmentBright,
+            color: palette.cardBg,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: palette.cardBorder, width: 1),
           ),
           child: Text(
             ayah.translation ?? '',
-            style: AppTextStyles.bnBody.colored(AppColors.ink),
+            // Was a hardcoded AppColors.ink regardless of theme — measured
+            // 1.06:1 against darkSurface (see docs/dark_mode_audit.md Q2),
+            // effectively invisible in dark mode.
+            style: AppTextStyles.bnBody.colored(palette.headingText),
           ),
         ),
       ],
@@ -377,7 +366,7 @@ class _WordCell extends StatelessWidget {
     required this.isKnown,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final SurahWord word;
   final bool isKnown;
 
@@ -425,7 +414,7 @@ class _WordCell extends StatelessWidget {
 class _CompletionCard extends StatelessWidget {
   const _CompletionCard({required this.palette, required this.knownPercent});
 
-  final _Palette palette;
+  final NoorColors palette;
   final double knownPercent;
 
   @override
@@ -443,6 +432,8 @@ class _CompletionCard extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             '${toBn(knownPercent.round())}%',
+            // Large numeral (40sp bold) on cardBg: brand gold (3.18:1) clears the
+            // 3:1 large-text bar, so it deliberately keeps `gold`, not `goldText`.
             style: AppTextStyles.numeralDisplay.colored(palette.gold),
           ),
           const SizedBox(height: 8),
@@ -465,7 +456,7 @@ class _StickyBar extends StatelessWidget {
     required this.onNext,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final int current;
   final int total;
   final VoidCallback onNext;

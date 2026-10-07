@@ -2,23 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-
-/// Brightness-derived color roles — mirrors HomeScreen/LearnHubScreen's
-/// own `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-}
 
 class _GameDef {
   const _GameDef({required this.title, required this.icon, required this.route});
@@ -65,7 +50,7 @@ class GamesHubScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
 
     // No Scaffold here — content only, hosted as the খেলা tab's body inside
     // BottomNavShell (matches Home/Learn Hub's pattern). No own page
@@ -94,7 +79,7 @@ class GamesHubScreen extends StatelessWidget {
 class _GameCard extends StatelessWidget {
   const _GameCard({required this.palette, required this.game});
 
-  final _Palette palette;
+  final NoorColors palette;
   final _GameDef game;
 
   @override
@@ -110,7 +95,7 @@ class _GameCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(game.icon, color: AppColors.teal, size: 28),
+            Icon(game.icon, color: palette.teal, size: 28),
             const SizedBox(width: 16),
             Expanded(
               child: Text(

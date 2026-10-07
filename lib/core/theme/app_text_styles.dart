@@ -1,8 +1,17 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
 
 /// All text styles for the app. Never use inline TextStyle in widgets.
 /// Usage: style: AppTextStyles.arabicHero
+///
+/// None of these styles carries a baked-in color (Sprint 7.4 — they used to
+/// hardcode light-mode `AppColors` values, which rendered unchanged in dark
+/// mode for any call site that didn't chain `.colored(...)` after them; see
+/// docs/dark_mode_audit.md). Leaving `color` unset here means a bare
+/// `Text(style: AppTextStyles.bnBody)` resolves its color from the nearest
+/// `DefaultTextStyle`/`Theme`, which `AppTheme`'s `ColorScheme.onSurface`
+/// already sets correctly per theme — so these styles are dark-mode-correct
+/// by default, with `.colored(context.noor.X)` only needed for an
+/// intentional accent, exactly as before.
 class AppTextStyles {
   AppTextStyles._();
 
@@ -12,7 +21,6 @@ class AppTextStyles {
     fontSize: 44,
     fontWeight: FontWeight.w400,
     height: 1.9,
-    color: AppColors.ink,
   );
 
   static const arabicLarge = TextStyle(
@@ -20,7 +28,6 @@ class AppTextStyles {
     fontSize: 32,
     fontWeight: FontWeight.w400,
     height: 1.9,
-    color: AppColors.ink,
   );
 
   static const arabicInline = TextStyle(
@@ -28,7 +35,6 @@ class AppTextStyles {
     fontSize: 22,
     fontWeight: FontWeight.w400,
     height: 1.9,
-    color: AppColors.ink,
   );
 
   // ─── Bengali heading (Noto Serif Bengali) ─────────
@@ -36,14 +42,12 @@ class AppTextStyles {
     fontFamily: 'NotoSerifBengali',
     fontSize: 22,
     fontWeight: FontWeight.w700,
-    color: AppColors.ink,
   );
 
   static const bnSubheading = TextStyle(
     fontFamily: 'NotoSerifBengali',
     fontSize: 17,
     fontWeight: FontWeight.w600,
-    color: AppColors.ink,
   );
 
   // ─── Bengali body (Noto Sans Bengali) ─────────────
@@ -51,14 +55,12 @@ class AppTextStyles {
     fontFamily: 'NotoSansBengali',
     fontSize: 15,
     fontWeight: FontWeight.w400,
-    color: AppColors.ink,
   );
 
   static const bnCaption = TextStyle(
     fontFamily: 'NotoSansBengali',
     fontSize: 12.5,
     fontWeight: FontWeight.w400,
-    color: AppColors.inkSoft,
   );
 
   // ─── Numerals & UI (Inter fallback to system) ─────
@@ -66,18 +68,16 @@ class AppTextStyles {
     fontFamily: 'Inter',
     fontSize: 40,
     fontWeight: FontWeight.w700,
-    color: AppColors.gold,
   );
 
   static const uiLabel = TextStyle(
     fontFamily: 'Inter',
     fontSize: 13,
     fontWeight: FontWeight.w600,
-    color: AppColors.ink,
   );
 
   // ─── Convenience modifiers ────────────────────────
-  // Usage: AppTextStyles.bnHeading.colored(AppColors.teal)
+  // Usage: AppTextStyles.bnHeading.colored(context.noor.accentTeal)
 }
 
 /// Extension for quick color/weight overrides without creating new consts.

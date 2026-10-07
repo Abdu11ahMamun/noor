@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'app_colors.dart';
+import 'noor_colors.dart';
 
 class AppTheme {
   AppTheme._();
@@ -59,6 +60,7 @@ class AppTheme {
           ),
         ),
       ),
+      extensions: const [NoorColors.light],
     );
   }
 
@@ -116,6 +118,7 @@ class AppTheme {
           ),
         ),
       ),
+      extensions: const [NoorColors.dark],
     );
   }
 }

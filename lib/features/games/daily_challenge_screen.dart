@@ -4,27 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/daily_puzzle_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/game_empty_state.dart';
 import '../quiz/quiz_provider.dart' show QuizQuestionType;
 import 'daily_challenge_provider.dart';
-
-/// Brightness-derived color roles — mirrors the other pushed screens'
-/// own `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
 
 /// Today's completed/streak status — a thin read-only pass-through to
 /// [DailyPuzzleRepository], screen-local glue (not reusable business
@@ -71,7 +56,7 @@ class _DailyChallengeScreenState extends ConsumerState<DailyChallengeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final statusAsync = ref.watch(_todayStatusProvider);
 
     Widget body;
@@ -124,7 +109,7 @@ class _DailyChallengeScreenState extends ConsumerState<DailyChallengeScreen> {
 class _StreakBanner extends StatelessWidget {
   const _StreakBanner({required this.palette, required this.text});
 
-  final _Palette palette;
+  final NoorColors palette;
   final String text;
 
   @override
@@ -135,9 +120,9 @@ class _StreakBanner extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.gold.withValues(alpha: 0.12),
+            color: palette.gold.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.gold, width: 1),
+            border: Border.all(color: palette.gold, width: 1),
           ),
           child: Text(
             text,
@@ -159,7 +144,7 @@ class _QuestionFlow extends ConsumerWidget {
     required this.onFinish,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final bool completing;
   final Future<void> Function(int correctCount, int totalCount) onFinish;
 
@@ -196,7 +181,7 @@ class _ReadyToFinish extends StatelessWidget {
     required this.onFinish,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final bool completing;
   final VoidCallback onFinish;
 
@@ -222,7 +207,7 @@ class _QuestionCard extends StatelessWidget {
     required this.notifier,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final DailyChallengeState state;
   final DailyChallengeNotifier notifier;
 
@@ -273,6 +258,7 @@ class _QuestionCard extends StatelessWidget {
             Expanded(
               child: _ConfidenceChip(
                 key: const ValueKey('confidence_yes'),
+                palette: palette,
                 label: S.confident,
                 selected: state.isConfident == true,
                 onTap: () => notifier.setConfidence(true),
@@ -282,6 +268,7 @@ class _QuestionCard extends StatelessWidget {
             Expanded(
               child: _ConfidenceChip(
                 key: const ValueKey('confidence_no'),
+                palette: palette,
                 label: S.notConfident,
                 selected: state.isConfident == false,
                 onTap: () => notifier.setConfidence(false),
@@ -321,7 +308,7 @@ class _QuestionCard extends StatelessWidget {
                 : '${S.wrongCorrectWas} ${isMeaning ? question.word.banglaMeaning : question.word.arabic}',
             textAlign: TextAlign.center,
             style: AppTextStyles.bnBody.colored(
-              state.lastCorrect! ? AppColors.sage : palette.caption,
+              state.lastCorrect! ? palette.sage : palette.caption,
             ),
           ),
           const SizedBox(height: 12),
@@ -342,11 +329,13 @@ class _QuestionCard extends StatelessWidget {
 class _ConfidenceChip extends StatelessWidget {
   const _ConfidenceChip({
     super.key,
+    required this.palette,
     required this.label,
     required this.selected,
     required this.onTap,
   });
 
+  final NoorColors palette;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -359,17 +348,17 @@ class _ConfidenceChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.teal.withValues(alpha: 0.12) : null,
+          color: selected ? palette.teal.withValues(alpha: 0.12) : null,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? AppColors.teal : AppColors.goldLight,
+            color: selected ? palette.teal : AppColors.goldLight,
             width: selected ? 2 : 1,
           ),
         ),
         child: Text(
           label,
           style: AppTextStyles.bnCaption.colored(
-            selected ? AppColors.teal : AppColors.inkSoft,
+            selected ? palette.teal : palette.caption,
           ),
         ),
       ),
@@ -388,7 +377,7 @@ class _OptionTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final String text;
   final bool isArabic;
   final bool selected;
@@ -405,10 +394,10 @@ class _OptionTile extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: AppColors.parchmentBright,
+            color: palette.cardBg,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppColors.gold : palette.cardBorder,
+              color: selected ? palette.gold : palette.cardBorder,
               width: selected ? 2 : 1,
             ),
           ),

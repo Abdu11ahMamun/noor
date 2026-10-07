@@ -5,7 +5,7 @@ import '../../core/badges/badge_definitions.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart' show GardenPreview;
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/garden_dots_strip.dart';
@@ -13,21 +13,6 @@ import '../home/home_provider.dart' show gardenPreviewProvider;
 import 'badges_provider.dart';
 import 'badges_screen.dart' show iconForBadge;
 import 'journey_provider.dart';
-
-/// Brightness-derived color roles — mirrors HomeScreen's `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-}
 
 class JourneyScreen extends ConsumerWidget {
   const JourneyScreen({super.key});
@@ -42,7 +27,7 @@ class JourneyScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final gardenAsync = ref.watch(gardenPreviewProvider);
     final summaryAsync = ref.watch(journeySummaryProvider);
     final earnedIdsAsync = ref.watch(earnedBadgeIdsProvider);
@@ -199,12 +184,12 @@ class JourneyScreen extends ConsumerWidget {
                                 height: 56,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: AppColors.gold, width: 2),
+                                  border: Border.all(color: palette.gold, width: 2),
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   iconForBadge(badge.icon),
-                                  color: AppColors.gold,
+                                  color: palette.gold,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -250,7 +235,7 @@ class _StatTile extends StatelessWidget {
     required this.value,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final String label;
   final String value;
 
@@ -259,7 +244,7 @@ class _StatTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.parchmentBright,
+        color: palette.cardBg,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: palette.cardBorder, width: 1),
       ),

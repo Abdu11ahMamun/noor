@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/strings_bn.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 
 /// One notification-anchor choice (ফজরের পরে / এশার পরে / নিজে ঠিক করব).
 /// [value] is the raw `notif_anchor` setting value ('fajr'/'isha'/'custom').
@@ -39,6 +39,7 @@ class AnchorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final noor = context.noor;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -47,19 +48,19 @@ class AnchorCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.teal.withValues(alpha: 0.08)
-              : AppColors.parchmentBright,
+              ? noor.teal.withValues(alpha: 0.08)
+              : noor.cardBg,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? AppColors.teal : AppColors.parchmentDeep,
+            color: isSelected ? noor.teal : noor.cardBorder,
             width: isSelected ? 2 : 1,
           ),
         ),
         child: Text(
           option.label,
           style: isSelected
-              ? AppTextStyles.bnBody.colored(AppColors.teal).weighted(FontWeight.w600)
-              : AppTextStyles.bnBody,
+              ? AppTextStyles.bnBody.colored(noor.teal).weighted(FontWeight.w600)
+              : AppTextStyles.bnBody.colored(noor.headingText),
         ),
       ),
     );

@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/settings_repository.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -53,8 +53,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.noor;
     return Scaffold(
-      backgroundColor: AppColors.parchment,
+      backgroundColor: palette.pageBg,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -70,7 +71,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             const SizedBox(height: 16),
             Text(
               S.appName,
-              style: AppTextStyles.bnHeading.colored(AppColors.teal),
+              style: AppTextStyles.bnHeading.colored(palette.teal),
             ),
           ],
         ),

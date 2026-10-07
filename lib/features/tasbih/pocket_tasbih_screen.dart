@@ -4,24 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/tasbih_sessions_repository.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../../shared/widgets/bead_ring.dart';
 import 'pocket_tasbih_provider.dart';
-
-/// Brightness-derived color roles — mirrors the other pushed screens'
-/// own `_Palette`.
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-}
 
 /// Today's/all-time totals — a thin read-only pass-through to
 /// [TasbihSessionsRepository], screen-local glue (not reusable business
@@ -102,7 +89,7 @@ class _PocketTasbihScreenState extends ConsumerState<PocketTasbihScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final count = ref.watch(pocketTasbihProvider).count;
     final totalsAsync = ref.watch(_totalsProvider);
     final totals = totalsAsync.asData?.value ?? (today: 0, allTime: 0);
@@ -143,7 +130,7 @@ class _PocketTasbihScreenState extends ConsumerState<PocketTasbihScreen> {
                         Text(
                           toBn(count),
                           style: AppTextStyles.numeralDisplay
-                              .colored(palette.gold)
+                              .colored(palette.goldText)
                               .sized(76),
                         ),
                         const SizedBox(height: 6),

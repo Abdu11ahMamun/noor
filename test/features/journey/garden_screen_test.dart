@@ -114,4 +114,35 @@ void main() {
     await pumpGarden(tester);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('renders without error in dark theme (wilting + healthy plants)',
+      (tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final w1 = await seedWord(arabic: 'ا১', banglaMeaning: 'অর্থ১', dayNumber: 1);
+    final w2 = await seedWord(arabic: 'ا২', banglaMeaning: 'অর্থ২', dayNumber: 2);
+    final reviewsRepo = ReviewsRepository(db);
+    await reviewsRepo.recordInitialLearning(
+      'w:$w1',
+      InitialConfidence.hard,
+      now: DateTime.now().subtract(const Duration(days: 5)),
+    );
+    await reviewsRepo.recordInitialLearning('w:$w2', InitialConfidence.easy);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: const GardenScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

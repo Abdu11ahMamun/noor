@@ -5,6 +5,7 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../word_detail/word_detail_sheet.dart';
@@ -17,27 +18,19 @@ final _gardenPlantsProvider = FutureProvider.autoDispose<List<GardenPlant>>((
   return reviewsRepo.getAllGardenPlants(wordsRepo);
 });
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-}
-
-Color _plantColor(GardenState state) {
+// Sprint 7.4: `wilting` used to return a fixed light-mode
+// `AppColors.rubric` regardless of theme — measured 2.37:1 against
+// darkSurface, below the 3:1 accent floor (docs/dark_mode_audit.md
+// Q2). `goldLight`/`sage` were already fine unbranched (goldLight
+// equals darkGold's hex; sage has no dark variant by design).
+Color _plantColor(GardenState state, NoorColors palette) {
   switch (state) {
     case GardenState.wilting:
-      return AppColors.rubric;
+      return palette.rubric;
     case GardenState.fading:
       return AppColors.goldLight;
     case GardenState.healthy:
-      return AppColors.sage;
+      return palette.sage;
   }
 }
 
@@ -111,7 +104,7 @@ class GardenScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final plantsAsync = ref.watch(_gardenPlantsProvider);
     final plants = plantsAsync.asData?.value ?? const <GardenPlant>[];
     final needingCare = plants
@@ -180,7 +173,7 @@ class GardenScreen extends ConsumerWidget {
 class _PlantDot extends StatelessWidget {
   const _PlantDot({required this.palette, required this.plant});
 
-  final _Palette palette;
+  final NoorColors palette;
   final GardenPlant plant;
 
   @override
@@ -201,7 +194,7 @@ class _PlantDot extends StatelessWidget {
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: _plantColor(plant.state),
+          color: _plantColor(plant.state, palette),
           shape: BoxShape.circle,
         ),
       ),

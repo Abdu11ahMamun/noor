@@ -4,16 +4,25 @@ import '../../core/l10n/strings_bn.dart';
 import '../../core/repositories/reviews_repository.dart' show GardenPreview, GardenState;
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/utils/bn_digits.dart';
 
-Color _dotColor(GardenState state) {
+// Sprint 7.4: wilting/healthy used to return a fixed light-mode
+// `AppColors.rubric`/`sage` regardless of theme. `rubric` measured 2.37:1
+// against darkSurface — below even the 3:1 accent floor (see
+// docs/dark_mode_audit.md Q2) — now routed through `NoorColors`. `sage`
+// has no dark variant by design (4.28:1 unchanged, already fine) and
+// `goldLight` happens to already equal `darkGold`'s hex, so neither of
+// those needed to change — kept as direct `AppColors` reads rather than
+// bent to fit a token that would just duplicate the same value.
+Color _dotColor(GardenState state, NoorColors noor) {
   switch (state) {
     case GardenState.wilting:
-      return AppColors.rubric;
+      return noor.rubric;
     case GardenState.fading:
       return AppColors.goldLight;
     case GardenState.healthy:
-      return AppColors.sage;
+      return noor.sage;
   }
 }
 
@@ -33,13 +42,14 @@ class GardenDotsStrip extends StatelessWidget {
 
   final GardenPreview preview;
 
-  /// Color for the "🌱 আপনার শব্দ বাগান" label — the needs-care/all-healthy
-  /// caption on the right always uses the fixed rubric/sage pair
-  /// regardless of theme, matching the original Home implementation.
+  /// Color for the "🌱 আপনার শব্দ বাগান" label — the caller supplies this
+  /// (already theme-resolved) since the two call sites use their own
+  /// screen's accent teal, not a color this widget should hardcode.
   final Color titleColor;
 
   @override
   Widget build(BuildContext context) {
+    final noor = context.noor;
     final needsCare = preview.totalNeedingCare > 0;
     return Row(
       children: [
@@ -55,7 +65,7 @@ class GardenDotsStrip extends StatelessWidget {
               width: 12,
               height: 12,
               decoration: BoxDecoration(
-                color: _dotColor(state),
+                color: _dotColor(state, noor),
                 shape: BoxShape.circle,
               ),
             ),
@@ -68,7 +78,7 @@ class GardenDotsStrip extends StatelessWidget {
                 : S.gardenAllHealthy,
             textAlign: TextAlign.right,
             style: AppTextStyles.bnCaption
-                .colored(needsCare ? AppColors.rubric : AppColors.sage),
+                .colored(needsCare ? noor.rubric : noor.sage),
           ),
         ),
       ],

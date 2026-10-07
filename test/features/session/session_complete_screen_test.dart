@@ -262,4 +262,34 @@ void main() {
     expect(find.textContaining('১০%'), findsOneWidget);
     expect(find.byKey(const ValueKey('ember_layer')), findsNothing);
   });
+  testWidgets('renders without error in dark theme (mid-sequence and settled)',
+      (tester) async {
+    await BadgesRepository(db).awardBadge('first_sprout');
+    await seedWord(day: 1, occurrenceCount: 500, reviewed: true);
+    await seedWord(day: 2, occurrenceCount: 1080);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          onGenerateRoute: AppRouter.onGenerateRoute,
+          home: const SessionCompleteScreen(
+            newLearned: 1,
+            correctCount: 1,
+            totalQuestions: 1,
+            flashcardElapsedSeconds: 60,
+            coverageBeforeSession: 0,
+          ),
+        ),
+      ),
+    );
+    // Mid-sequence: embers painting + counter animating.
+    await tester.pump(const Duration(milliseconds: 800));
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

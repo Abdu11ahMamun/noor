@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/badges/badge_definitions.dart';
 import '../../core/l10n/strings_bn.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import 'badges_provider.dart';
 
@@ -43,24 +43,12 @@ IconData iconForBadge(String name) {
   }
 }
 
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-}
-
 class BadgesScreen extends ConsumerWidget {
   const BadgesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
     final earnedAsync = ref.watch(earnedBadgeIdsProvider);
     final earned = earnedAsync.asData?.value ?? const <String>{};
 
@@ -103,14 +91,14 @@ class _BadgeTile extends StatelessWidget {
     required this.isEarned,
   });
 
-  final _Palette palette;
+  final NoorColors palette;
   final BadgeDefinition badge;
   final bool isEarned;
 
   @override
   Widget build(BuildContext context) {
-    final ringColor = isEarned ? AppColors.gold : palette.cardBorder;
-    final iconColor = isEarned ? AppColors.gold : palette.caption;
+    final ringColor = isEarned ? palette.gold : palette.cardBorder;
+    final iconColor = isEarned ? palette.gold : palette.caption;
 
     return Column(
       children: [
@@ -131,10 +119,10 @@ class _BadgeTile extends StatelessWidget {
               ),
             ),
             if (!isEarned)
-              const Positioned(
+              Positioned(
                 bottom: 0,
                 right: 0,
-                child: Icon(Icons.lock, size: 16, color: Colors.grey),
+                child: Icon(Icons.lock, size: 16, color: palette.caption),
               ),
           ],
         ),

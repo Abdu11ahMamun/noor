@@ -197,4 +197,23 @@ void main() {
     );
     expect(prevAtStart.onPressed, isNull);
   });
+
+  testWidgets('renders without error in dark theme', (tester) async {
+    final groupId = await seedGroup();
+    final refrainId = await seedRefrain(groupId: groupId);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [databaseProvider.overrideWithValue(db)],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: ThemeMode.dark,
+          home: RefrainDetailScreen(refrainId: refrainId),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/strings_bn.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../features/games/games_hub_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/journey/journey_screen.dart';
@@ -69,10 +69,10 @@ class _BottomNavShellState extends State<BottomNavShell> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final noor = context.noor;
 
     return Scaffold(
-      backgroundColor: isDark ? AppColors.darkBg : AppColors.parchment,
+      backgroundColor: noor.pageBg,
       body: IndexedStack(
         index: _index,
         children: [for (final tab in _tabs) tab.body],
@@ -80,7 +80,6 @@ class _BottomNavShellState extends State<BottomNavShell> {
       bottomNavigationBar: _NavBar(
         tabs: _tabs,
         currentIndex: _index,
-        isDark: isDark,
         onTap: (i) => setState(() => _index = i),
       ),
     );
@@ -91,31 +90,23 @@ class _NavBar extends StatelessWidget {
   const _NavBar({
     required this.tabs,
     required this.currentIndex,
-    required this.isDark,
     required this.onTap,
   });
 
   final List<_TabDef> tabs;
   final int currentIndex;
-  final bool isDark;
   final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    final bg = isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-    final borderColor = isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-    final activeColor = isDark ? AppColors.darkTeal : AppColors.teal;
-    final goldColor = isDark ? AppColors.darkGold : AppColors.gold;
-    final inactiveColor =
-        (isDark ? AppColors.darkTextSec : AppColors.inkSoft).withValues(
-      alpha: 0.55,
-    );
+    final noor = context.noor;
+    final inactiveColor = noor.caption.withValues(alpha: 0.55);
 
     return Container(
       height: 64,
       decoration: BoxDecoration(
-        color: bg,
-        border: Border(top: BorderSide(color: borderColor, width: 1)),
+        color: noor.cardBg,
+        border: Border(top: BorderSide(color: noor.cardBorder, width: 1)),
       ),
       child: SafeArea(
         top: false,
@@ -126,9 +117,9 @@ class _NavBar extends StatelessWidget {
                 child: _NavItem(
                   tab: tabs[i],
                   active: i == currentIndex,
-                  activeColor: activeColor,
+                  activeColor: noor.teal,
                   inactiveColor: inactiveColor,
-                  dotColor: goldColor,
+                  dotColor: noor.gold,
                   onTap: () => onTap(i),
                 ),
               ),

@@ -13,7 +13,7 @@ import '../../core/repositories/sessions_repository.dart';
 import '../../core/repositories/surahs_repository.dart';
 import '../../core/repositories/words_repository.dart';
 import '../../core/router/app_router.dart';
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/bn_digits.dart';
 import '../home/home_provider.dart' show totalCorpusOccurrences;
@@ -56,22 +56,6 @@ class _SessionData {
   /// Null means the curriculum is fully complete — no "tomorrow" word
   /// exists to tease (see [_SessionCompleteScreenState._loadAndRecord]).
   final int? tomorrowOccurrence;
-}
-
-class _Palette {
-  const _Palette(this.isDark);
-
-  final bool isDark;
-
-  Color get pageBg => isDark ? AppColors.darkBg : AppColors.parchment;
-  Color get headingText => isDark ? AppColors.darkTextPri : AppColors.ink;
-  Color get caption => isDark ? AppColors.darkTextSec : AppColors.inkSoft;
-  Color get cardBg => isDark ? AppColors.darkSurface : AppColors.parchmentBright;
-  Color get cardBorder =>
-      isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
-  Color get gold => isDark ? AppColors.darkGold : AppColors.gold;
-  Color get teal => isDark ? AppColors.darkTeal : AppColors.teal;
-  Color get sage => AppColors.sage;
 }
 
 class SessionCompleteScreen extends ConsumerStatefulWidget {
@@ -295,7 +279,7 @@ class _SessionCompleteScreenState extends ConsumerState<SessionCompleteScreen>
 
   @override
   Widget build(BuildContext context) {
-    final palette = _Palette(Theme.of(context).brightness == Brightness.dark);
+    final palette = context.noor;
 
     return Scaffold(
       backgroundColor: palette.pageBg,
@@ -413,7 +397,7 @@ class _CoverageCounter extends StatelessWidget {
   final Future<_SessionData> dataFuture;
   final bool reduced;
   final Duration duration;
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +422,7 @@ class _CoverageCounter extends StatelessWidget {
             padding: const EdgeInsets.all(28),
             child: Text(
               '${toBn(value, decimals: 0)}%',
-              style: AppTextStyles.numeralDisplay.colored(palette.gold),
+              style: AppTextStyles.numeralDisplay.colored(palette.goldText),
             ),
           );
         }
@@ -496,7 +480,7 @@ class _TeaserCard extends StatelessWidget {
   const _TeaserCard({required this.dataFuture, required this.palette});
 
   final Future<_SessionData> dataFuture;
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
@@ -518,7 +502,7 @@ class _TeaserCard extends StatelessWidget {
                       S.allWordsLearnedTeaser,
                       textAlign: TextAlign.center,
                       style: AppTextStyles.bnBody
-                          .colored(palette.gold)
+                          .colored(palette.goldText)
                           .weighted(FontWeight.w600),
                     )
                   : Text.rich(
@@ -529,7 +513,7 @@ class _TeaserCard extends StatelessWidget {
                           TextSpan(
                             text: toBnFormatted(data.tomorrowOccurrence!),
                             style: AppTextStyles.bnBody
-                                .colored(palette.gold)
+                                .colored(palette.goldText)
                                 .weighted(FontWeight.w700),
                           ),
                           const TextSpan(text: ' ${S.times}'),
@@ -546,7 +530,7 @@ class _TeaserCard extends StatelessWidget {
 class _Gratitude extends StatelessWidget {
   const _Gratitude({required this.palette});
 
-  final _Palette palette;
+  final NoorColors palette;
 
   @override
   Widget build(BuildContext context) {
@@ -554,7 +538,7 @@ class _Gratitude extends StatelessWidget {
       children: [
         Text(
           S.alhamdulillah,
-          style: AppTextStyles.bnCaption.colored(palette.gold),
+          style: AppTextStyles.bnCaption.colored(palette.goldText),
         ),
         const SizedBox(height: 4),
         Text(
@@ -570,7 +554,7 @@ class _Gratitude extends StatelessWidget {
 class _Actions extends StatelessWidget {
   const _Actions({required this.palette, required this.onGoHome});
 
-  final _Palette palette;
+  final NoorColors palette;
   final VoidCallback onGoHome;
 
   @override

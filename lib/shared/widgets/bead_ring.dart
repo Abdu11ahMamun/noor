@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
+import '../../core/theme/noor_colors.dart';
 import 'pulse_ring.dart';
 
 /// Beads per traditional tasbih lap — shared by the Home quick-counter
@@ -24,21 +24,30 @@ class BeadRing extends StatelessWidget {
     required this.filledCount,
     required this.diameter,
     this.centerChild,
-    this.filledColor = AppColors.gold,
-    this.pulseColor = AppColors.tealDeep,
+    this.filledColor,
+    this.pulseColor,
   });
 
   final int totalBeads;
   final int filledCount;
   final double diameter;
   final Widget? centerChild;
-  final Color filledColor;
-  final Color pulseColor;
+
+  /// Defaults to `context.noor.gold`/`tealDeep` when null — a
+  /// constructor default can't call `context.noor` (no BuildContext at
+  /// parameter-default-evaluation time), so these resolve in [build]
+  /// instead. Sprint 7.4: the old hardcoded defaults (`AppColors.gold`/
+  /// `AppColors.tealDeep`) left [pulseColor] effectively invisible in dark
+  /// mode (1.03:1 against `darkSurface` — see docs/dark_mode_audit.md).
+  final Color? filledColor;
+  final Color? pulseColor;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final outline = isDark ? AppColors.darkElevated : AppColors.parchmentDeep;
+    final noor = context.noor;
+    final outline = noor.cardBorder;
+    final resolvedFilled = filledColor ?? noor.gold;
+    final resolvedPulse = pulseColor ?? noor.tealDeep;
     final center = diameter / 2;
     final trackRadius = center * 0.86;
     final baseBeadSize = diameter * 0.07;
@@ -57,6 +66,8 @@ class BeadRing extends StatelessWidget {
               trackRadius: trackRadius,
               baseBeadSize: baseBeadSize,
               outline: outline,
+              filledColor: resolvedFilled,
+              pulseColor: resolvedPulse,
             ),
         ],
       ),
@@ -69,6 +80,8 @@ class BeadRing extends StatelessWidget {
     required double trackRadius,
     required double baseBeadSize,
     required Color outline,
+    required Color filledColor,
+    required Color pulseColor,
   }) {
     final isFilled = index < filledCount;
     final isActive = filledCount > 0 && index == filledCount - 1;
